@@ -48,11 +48,11 @@ export async function consultarComoAgente(userId: string, texto: string): Promis
   const lineas = [
     `${nombrePlano(p.nombre)} (${plano(p.cargo)}${p.area ? `, ${plano(p.area)}` : ""})`,
     `Preguntas abiertas: ${t.preguntas.length}`,
-    ...t.preguntas.map((q) => `- ${limpiarTextoLibre(q.tema)}${q.es_critica ? " (crítica)" : ""}`),
+    ...t.preguntas.map((q) => `- ${limpiarTextoLibre(q.tema ?? "")}${q.es_critica ? " (crítica)" : ""}`),
     `Pendientes abiertos: ${t.pendientes.length}`,
-    ...t.pendientes.map((x) => `- ${limpiarTextoLibre(x.titulo)} (límite: ${x.fecha_limite ?? "sin fecha"})`),
+    ...t.pendientes.map((x) => `- ${limpiarTextoLibre(x.titulo ?? "")} (límite: ${x.fecha_limite ?? "sin fecha"})`),
     `Delegados abiertos: ${t.delegados.length}`,
-    ...t.delegados.map((d) => `- ${limpiarTextoLibre(d.tarea)} (límite: ${d.fecha_limite ?? "sin fecha"})`),
+    ...t.delegados.map((d) => `- ${limpiarTextoLibre(d.tarea ?? "")} (límite: ${d.fecha_limite ?? "sin fecha"})`),
     `Recordatorios próximos: ${t.recordatorios.length}`,
     ...t.recordatorios.map((x) => `- ${limpiarTextoLibre(x.motivo ?? "Sin motivo")} (${x.fecha_objetivo})`),
     `Su equipo: ${cascada.equipo.length} personas`,
@@ -80,15 +80,15 @@ export async function modulosComoAgente(userId: string, tipo: TipoModulo): Promi
   const secciones: string[] = [];
   if (tipo === "preguntas" || tipo === "todos") {
     const preguntas = (await listarPreguntas(db)).filter((q) => q.user_id === userId && q.estado === "Abierta");
-    secciones.push(`Preguntas abiertas: ${preguntas.length}`, ...preguntas.map((q) => `- ${limpiarTextoLibre(q.tema)}${q.es_critica ? " (crítica)" : ""}${q.area ? ` [${plano(q.area)}]` : ""}`));
+    secciones.push(`Preguntas abiertas: ${preguntas.length}`, ...preguntas.map((q) => `- ${limpiarTextoLibre(q.tema ?? "")}${q.es_critica ? " (crítica)" : ""}${q.area ? ` [${plano(q.area)}]` : ""}`));
   }
   if (tipo === "pendientes" || tipo === "todos") {
     const pendientes = (await listarPendientesAbiertos(db)).filter((p) => p.user_id === userId);
-    secciones.push(`Pendientes abiertos: ${pendientes.length}`, ...pendientes.map((p) => `- ${limpiarTextoLibre(p.titulo)} (prioridad ${plano(p.prioridad)}, límite: ${p.fecha_limite ?? "sin fecha"})`));
+    secciones.push(`Pendientes abiertos: ${pendientes.length}`, ...pendientes.map((p) => `- ${limpiarTextoLibre(p.titulo ?? "")} (prioridad ${plano(p.prioridad)}, límite: ${p.fecha_limite ?? "sin fecha"})`));
   }
   if (tipo === "delegados" || tipo === "todos") {
     const delegados = (await listarDelegadosAbiertos(db)).filter((d) => d.user_id === userId);
-    secciones.push(`Delegados abiertos: ${delegados.length}`, ...delegados.map((d) => `- ${limpiarTextoLibre(d.tarea)} (${plano(d.semaforo)}, límite: ${d.fecha_limite})`));
+    secciones.push(`Delegados abiertos: ${delegados.length}`, ...delegados.map((d) => `- ${limpiarTextoLibre(d.tarea ?? "")} (${plano(d.semaforo)}, límite: ${d.fecha_limite})`));
   }
   return cabecera("Módulos") + `\n${secciones.join("\n")}`;
 }
