@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { crearProveedorAnthropic } from "@/lib/ai/anthropic";
+import { crearProveedorLlm } from "@/lib/ai/elegir-proveedor";
 import { validarAccionesAprobacion } from "@/lib/ai/esquemas";
 import { verificarAal2 } from "@/lib/auth/sesion";
 import { crearClienteServidor } from "@/lib/db/server";
@@ -36,7 +36,7 @@ function refrescar() {
 function programarProcesamiento(db: SupabaseClient<Database>, capturaId: string, userId: string) {
   after(async () => {
     try {
-      await procesarCaptura(capturaId, { db, llm: crearProveedorAnthropic(), userId });
+      await procesarCaptura(capturaId, { db, llm: crearProveedorLlm(), userId });
     } catch {
       try {
         await marcarCapturaConError(db, capturaId, userId);

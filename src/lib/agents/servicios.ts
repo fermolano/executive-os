@@ -1,7 +1,7 @@
 import "server-only";
 import type { Briefing } from "@/lib/briefing/tipos";
 import { crearClienteAdmin } from "@/lib/db/admin";
-import { crearProveedorAnthropic } from "@/lib/ai/anthropic";
+import { crearProveedorLlm } from "@/lib/ai/elegir-proveedor";
 import { crearCaptura } from "@/lib/services/capturas";
 import { marcarCapturaConError, procesarCaptura } from "@/lib/services/procesar-captura";
 
@@ -37,7 +37,7 @@ export async function procesarCapturaComoAgente(capturaId: string, userId: strin
   let db: ReturnType<typeof crearClienteAdmin> | null = null;
   try {
     db = crearClienteAdmin();
-    await procesarCaptura(capturaId, { db, llm: crearProveedorAnthropic(), userId });
+    await procesarCaptura(capturaId, { db, llm: crearProveedorLlm(), userId });
   } catch {
     try {
       if (db) await marcarCapturaConError(db, capturaId, userId);

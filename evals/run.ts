@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { crearProveedorAnthropic } from "../src/lib/ai/anthropic";
+import { crearProveedorLlm } from "../src/lib/ai/elegir-proveedor";
 import { validarPropuesta, type Accion, type ItemAbierto } from "../src/lib/ai/esquemas";
 import { construirContextoFecha, construirPromptClasificacion } from "../src/lib/ai/prompts";
 import type { PersonaResumen } from "../src/lib/services/personas";
@@ -73,7 +73,7 @@ async function main() {
   const filtro = process.argv[2];
   const dir = join(fileURLToPath(new URL(".", import.meta.url)), "capture");
   const archivos = readdirSync(dir).filter((f) => f.endsWith(".json") && (!filtro || f.includes(filtro))).sort();
-  const llm = crearProveedorAnthropic();
+  const llm = crearProveedorLlm();
   let aciertos = 0;
   let total = 0;
   let tokens = 0;
