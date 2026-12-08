@@ -110,6 +110,8 @@ export async function procesarCaptura(
       resultado = { ok: false, categoria, mensaje: v.error, ...metricas };
     }
   } catch (e) {
+    // El mensaje crudo va solo al log del servidor; en la captura queda el detalle fijo de abajo.
+    console.error(`llm_error status=${String((e as { status?: unknown })?.status ?? "sin código")}: ${e instanceof Error ? e.message.slice(0, 300) : "error sin mensaje"}`);
     // Mensaje fijo: el del SDK o del proveedor podría citar la entrada.
     const estado = (e as { status?: unknown })?.status;
     resultado = {
