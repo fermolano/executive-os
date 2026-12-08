@@ -14,7 +14,7 @@ function dbFalsa(datos: Record<string, Fila[]>) {
       const llamada: Llamada = { tabla, op: "select", filtros: [] };
       let patch: Fila | null = null;
       const filas = () =>
-        (datos[tabla] ?? []).filter((f) => llamada.filtros.every(([c, v]) => f[c] === v));
+        (datos[tabla] ?? []).filter((f) => llamada.filtros.every(([c, v]) => (v && typeof v === "object" && "in" in v ? (v.in as unknown[]).includes(f[c]) : f[c] === v)));
       const ejecutar = () => {
         llamadas.push(llamada);
         if (llamada.op === "update") {
@@ -34,7 +34,12 @@ function dbFalsa(datos: Record<string, Fila[]>) {
           llamada.filtros.push([c, v]);
           return b;
         },
+        in: (c: string, v: unknown[]) => {
+          llamada.filtros.push([c, { in: v }]);
+          return b;
+        },
         order: () => b,
+        limit: () => b,
         maybeSingle: () => {
           const r = ejecutar();
           return Promise.resolve({ data: (r.data as Fila[] | null)?.[0] ?? null, error: null });

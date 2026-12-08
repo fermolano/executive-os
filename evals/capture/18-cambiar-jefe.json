@@ -1,0 +1,43 @@
+{
+  "nombre": "cambiar-jefe",
+  "texto": "Ahora Lucrecia le reporta a Anselmo, ya no a Teodoro.",
+  "personas": [
+    {
+      "id": "p-lucrecia",
+      "nombre": "Lucrecia Palomino",
+      "apodos_descriptores": "",
+      "cargo": "Coordinadora",
+      "area": "Logística",
+      "jefe_id": "p-teodoro"
+    },
+    {
+      "id": "p-anselmo",
+      "nombre": "Anselmo Cifuentes",
+      "apodos_descriptores": "",
+      "cargo": "Director",
+      "area": "Logística",
+      "jefe_id": null
+    },
+    {
+      "id": "p-teodoro",
+      "nombre": "Teodoro Ibarra",
+      "apodos_descriptores": "",
+      "cargo": "Gerente",
+      "area": "Operaciones",
+      "jefe_id": null
+    }
+  ],
+  "items": [],
+  "esperado": {
+    "acciones": [
+      {
+        "tipo": "actualizar_persona",
+        "ref_id": "p-lucrecia",
+        "cambios": {
+          "jefe_id": "p-anselmo"
+        }
+      }
+    ],
+    "opcionales": []
+  }
+}

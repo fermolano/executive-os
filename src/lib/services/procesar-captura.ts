@@ -3,6 +3,7 @@ import type { Database, Json } from "@/lib/db/types";
 import type { LlmProvider } from "@/lib/ai/proveedor";
 import { validarPropuesta, type ItemAbierto, type Propuesta } from "@/lib/ai/esquemas";
 import { construirContextoFecha, construirPromptClasificacion } from "@/lib/ai/prompts";
+import { listarItemsAbiertos, versionesPersonas } from "./items-abiertos";
 import { listarPersonas } from "./personas";
 
 type Db = SupabaseClient<Database>;
@@ -82,17 +83,26 @@ export async function procesarCaptura(
     .maybeSingle();
   const zona = ajustes?.zona_horaria ?? "America/Bogota";
   const personas = await listarPersonas(db, { userId });
+  // Ítems abiertos y versiones de personas: contexto del prompt y base de los refs validados.
+  const [itemsAbiertos, versiones] = await Promise.all([
+    deps.itemsAbiertos ? Promise.resolve(deps.itemsAbiertos) : listarItemsAbiertos(db, { userId }),
+    versionesPersonas(db, { userId }),
+  ]);
   const prompt = construirPromptClasificacion({
     fecha: construirContextoFecha(zona, deps.ahora ?? new Date()),
     personas,
-    itemsAbiertos: deps.itemsAbiertos,
+    itemsAbiertos,
     texto: captura.texto_original,
   });
 
   let resultado: ResultadoClasificacion;
   try {
     const out = await llm.clasificarCaptura(prompt);
-    const v = validarPropuesta(out.raw, { personaIds: new Set(personas.map((p) => p.id)) });
+    const v = validarPropuesta(out.raw, {
+      personaIds: new Set(personas.map((p) => p.id)),
+      items: itemsAbiertos,
+      versionesPersonas: versiones,
+    });
     const metricas = { modelo: out.modelo, tokensEntrada: out.tokensEntrada, tokensSalida: out.tokensSalida };
     if (v.ok) resultado = { ok: true, propuesta: v.propuesta, ...metricas };
     else {

@@ -1,0 +1,35 @@
+{
+  "nombre": "responder-pregunta",
+  "texto": "Leocadia me explicó que la cartera se factura a 45 días y que los grandes clientes pagan a 60.",
+  "personas": [
+    {
+      "id": "p-leocadia",
+      "nombre": "Leocadia Berrío",
+      "apodos_descriptores": "",
+      "cargo": "Contadora",
+      "area": "Finanzas",
+      "jefe_id": null
+    }
+  ],
+  "items": [
+    {
+      "id": "q-cartera",
+      "tabla": "preguntas",
+      "titulo": "Cartera: ¿cómo funciona la facturación a clientes?",
+      "persona": "Leocadia Berrío",
+      "fecha": null,
+      "updated_at": "2026-12-04T15:00:00+00:00"
+    }
+  ],
+  "esperado": {
+    "acciones": [
+      {
+        "tipo": "responder_pregunta",
+        "ref_id": "q-cartera"
+      }
+    ],
+    "opcionales": [
+      "nota_persona"
+    ]
+  }
+}

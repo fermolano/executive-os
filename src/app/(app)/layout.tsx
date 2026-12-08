@@ -1,8 +1,12 @@
 import { Toaster } from "sonner";
+import { CajaCaptura } from "@/components/captura/caja-captura";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { Sidebar } from "@/components/shell/sidebar";
 import { requerirAal2 } from "@/lib/auth/sesion";
 import { obtenerContadores } from "@/lib/services/contadores";
+
+// Las Server Actions de captura clasifican con after(): hay que dar margen al LLM (timeout 22 s x 2).
+export const maxDuration = 60;
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const usuario = await requerirAal2();
@@ -17,6 +21,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
         <div className="mx-auto w-full max-w-[1200px] px-6 py-8 md:px-8">{children}</div>
       </main>
       <BottomNav contadores={contadores} />
+      <CajaCaptura />
       <Toaster position="bottom-right" />
     </div>
   );

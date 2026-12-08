@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crearProveedorAnthropic } from "../src/lib/ai/anthropic";
-import { validarPropuesta, type Accion } from "../src/lib/ai/esquemas";
+import { validarPropuesta, type Accion, type ItemAbierto } from "../src/lib/ai/esquemas";
 import { construirContextoFecha, construirPromptClasificacion } from "../src/lib/ai/prompts";
 import type { PersonaResumen } from "../src/lib/services/personas";
 
@@ -20,11 +20,15 @@ type Esperada = {
   recurrencia?: string;
   prioridad?: string;
   es_critica?: boolean;
+  // Acciones de cerrar/actualizar: id del ítem o persona afectada y subconjunto esperado de cambios.
+  ref_id?: string;
+  cambios?: Record<string, unknown>;
 };
 type Caso = {
   nombre: string;
   texto: string;
   personas: PersonaResumen[];
+  items?: ItemAbierto[];
   esperado: { acciones: Esperada[]; opcionales: string[]; resumen_no_contiene?: string };
 };
 
@@ -52,6 +56,12 @@ function coincide(real: Accion, esp: Esperada): boolean {
   for (const campo of ["categoria", "fecha_limite", "fecha_objetivo", "fecha_checkin", "recurrencia", "prioridad", "es_critica"] as const) {
     if (esp[campo] !== undefined && r[campo] !== esp[campo]) return false;
   }
+  const ref = r.ref as { id?: string } | undefined;
+  if (esp.ref_id !== undefined && ref?.id !== esp.ref_id) return false;
+  if (esp.cambios) {
+    const real = (r.cambios ?? {}) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(esp.cambios)) if (real[k] !== v) return false;
+  }
   return true;
 }
 
@@ -71,14 +81,18 @@ async function main() {
   for (const archivo of archivos) {
     const caso = JSON.parse(readFileSync(join(dir, archivo), "utf8")) as Caso;
     const fecha = construirContextoFecha(ZONA, AHORA);
-    const prompt = construirPromptClasificacion({ fecha, personas: caso.personas, texto: caso.texto });
+    const prompt = construirPromptClasificacion({ fecha, personas: caso.personas, itemsAbiertos: caso.items, texto: caso.texto });
     const fallos: string[] = [];
     let esperados = caso.esperado.acciones.length + 1; // +1: sin acciones de más
     let ok = 0;
     try {
       const out = await llm.clasificarCaptura(prompt);
       tokens += out.tokensEntrada + out.tokensSalida;
-      const v = validarPropuesta(out.raw, { personaIds: new Set(caso.personas.map((p) => p.id)) });
+      const v = validarPropuesta(out.raw, {
+        personaIds: new Set(caso.personas.map((p) => p.id)),
+        items: caso.items ?? [],
+        versionesPersonas: new Map(caso.personas.map((p) => [p.id, "2026-12-01T00:00:00+00:00"])),
+      });
       if (!v.ok) {
         fallos.push(`salida inválida: ${v.error}`);
       } else {

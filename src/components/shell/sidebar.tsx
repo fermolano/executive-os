@@ -3,6 +3,7 @@
 import { LogOut, Plus, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { EVENTO_CAPTURAR } from "@/components/captura/caja-captura";
 import { cerrarSesion } from "@/app/login/actions";
 import type { Contadores } from "@/lib/services/contadores";
 import { cn } from "@/lib/utils";
@@ -19,15 +20,18 @@ export function Sidebar({ nombre, contadores }: { nombre: string; contadores: Co
         <p className="text-[15px] font-bold tracking-[-0.01em] text-ink-primary">Executive OS</p>
         <p className="truncate text-xs text-ink-secondary">{nombre}</p>
       </div>
-      <Link
-        href="/hoy#capturar"
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event(EVENTO_CAPTURAR))}
+        title="Capturar (C)"
         className={cn(
           "flex h-9 items-center justify-center gap-2 rounded-lg bg-brand text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover",
           FOCO,
         )}
       >
         <Plus size={16} strokeWidth={1.75} aria-hidden /> Capturar
-      </Link>
+        <kbd className="text-xs text-white/80">C</kbd>
+      </button>
       {/* El comando ⌘K (cmdk) se conecta en una tarea posterior. */}
       <button
         type="button"
