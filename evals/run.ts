@@ -1,9 +1,10 @@
 // Evals de clasificación de capturas. Llama a la API real (cuesta tokens): npm run eval:capture
-// Variable opcional: ANTHROPIC_MODEL. Filtro opcional: npm run eval:capture -- instruccion
+// Proveedor: LLM_PROVIDER (gemini|anthropic); si no, gemini con GEMINI_API_KEY, si no anthropic.
+// Variables opcionales: GEMINI_MODEL, ANTHROPIC_MODEL. Filtro opcional: npm run eval:capture -- instruccion
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { crearProveedorLlm } from "../src/lib/ai/elegir-proveedor";
+import { crearProveedorLlm, elegirNombreProveedor } from "../src/lib/ai/elegir-proveedor";
 import { validarPropuesta, type Accion, type ItemAbierto } from "../src/lib/ai/esquemas";
 import { construirContextoFecha, construirPromptClasificacion } from "../src/lib/ai/prompts";
 import type { PersonaResumen } from "../src/lib/services/personas";
@@ -66,10 +67,14 @@ function coincide(real: Accion, esp: Esperada): boolean {
 }
 
 async function main() {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error("Falta ANTHROPIC_API_KEY en .env.local. Los evals llaman a la API real.");
+  const proveedor = elegirNombreProveedor(process.env);
+  const varClave = proveedor === "gemini" ? "GEMINI_API_KEY" : "ANTHROPIC_API_KEY";
+  if (!process.env[varClave]) {
+    console.error(`Falta ${varClave} en .env.local (proveedor seleccionado: ${proveedor}). Los evals llaman a la API real.`);
     process.exit(1);
   }
+  const varModelo = proveedor === "gemini" ? "GEMINI_MODEL" : "ANTHROPIC_MODEL";
+  console.log(`Proveedor: ${proveedor}, modelo: ${process.env[varModelo] || "(por defecto)"}`);
   const filtro = process.argv[2];
   const dir = join(fileURLToPath(new URL(".", import.meta.url)), "capture");
   const archivos = readdirSync(dir).filter((f) => f.endsWith(".json") && (!filtro || f.includes(filtro))).sort();

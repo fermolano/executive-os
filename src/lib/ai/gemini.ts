@@ -38,7 +38,6 @@ export function esReintentable(e: unknown): boolean {
 
 // JSON -> objeto; si no parsea, el texto crudo (validarPropuesta lo rechaza como no JSON).
 export function mapearRespuesta(r: Respuesta, modeloSolicitado: string) {
-  if (r.candidates?.[0]?.finishReason === "MAX_TOKENS") throw new Error("max_tokens");
   const texto = r.text ?? "";
   let raw: unknown = texto;
   try {
@@ -76,17 +75,22 @@ export function crearProveedorGemini(deps: { client?: GeminiClient } = {}): LlmP
           temperature: 0.2,
         },
       };
+      let respuesta: Respuesta;
       for (let intento = 0; ; intento++) {
         try {
-          return mapearRespuesta(await client.models.generateContent(params), modelo);
+          respuesta = await client.models.generateContent(params);
+          break;
         } catch (e) {
           if (intento >= MAX_REINTENTOS || !esReintentable(e)) {
             // Sin el mensaje original: podría reflejar el texto de la captura.
             const estado = e instanceof ApiError ? ` ${e.status}` : "";
-            throw new Error(e instanceof Error && e.message === "max_tokens" ? "max_tokens" : `gemini_error${estado}`);
+            throw new Error(`gemini_error${estado}`);
           }
         }
       }
+      // Fuera del bucle: max_tokens es determinista, no se reintenta.
+      if (respuesta.candidates?.[0]?.finishReason === "MAX_TOKENS") throw new Error("max_tokens");
+      return mapearRespuesta(respuesta, modelo);
     },
   };
 }

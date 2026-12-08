@@ -27,9 +27,6 @@ describe("mapearRespuesta", () => {
     expect(r.raw).toBe("no json");
     expect(r.modelo).toBe("m");
   });
-  it("max tokens lanza", () => {
-    expect(() => mapearRespuesta({ text: "{", candidates: [{ finishReason: "MAX_TOKENS" }] }, "m")).toThrow("max_tokens");
-  });
 });
 
 describe("crearProveedorGemini", () => {
@@ -63,6 +60,11 @@ describe("crearProveedorGemini", () => {
     const c = cliente([new ApiError({ message: "x", status: 503 }), ok]);
     await crearProveedorGemini({ client: c.client }).clasificarCaptura(entrada);
     expect(c.total()).toBe(2);
+  });
+  it("max_tokens lanza y llama a generateContent una sola vez", async () => {
+    const c = cliente([{ text: "{", candidates: [{ finishReason: "MAX_TOKENS" }] }, ok]);
+    await expect(crearProveedorGemini({ client: c.client }).clasificarCaptura(entrada)).rejects.toThrow("max_tokens");
+    expect(c.total()).toBe(1);
   });
   it("no reintenta 400 y el error no incluye el texto", async () => {
     const c = cliente([new ApiError({ message: "SECRETO capturado", status: 400 })]);
