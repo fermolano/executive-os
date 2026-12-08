@@ -117,8 +117,11 @@ export function crearProveedorGemini(deps: { client?: GeminiClient } = {}): LlmP
           continue;
         }
         if (intento >= MAX_REINTENTOS || !esReintentable(e)) {
-          // Sin el mensaje original: podría reflejar el texto de la captura.
+          // Sin el mensaje original en el error: podría reflejar el texto de la captura.
           // El código HTTP viaja como propiedad para que el llamador lo registre sin exponer el mensaje.
+          // El mensaje crudo del proveedor va solo al log del servidor, truncado, para poder diagnosticar.
+          if (e instanceof ApiError) console.error(`gemini_error HTTP ${e.status}: ${e.message.slice(0, 300)}`);
+          else console.error("gemini_error sin respuesta HTTP");
           const err = new Error(e instanceof ApiError ? `gemini_error ${e.status}` : "gemini_error") as Error & { status?: number };
           if (e instanceof ApiError) err.status = e.status;
           throw err;
