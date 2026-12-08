@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Papa from "papaparse";
-import type { Database } from "@/lib/db/types";
+import type { Database, Json } from "@/lib/db/types";
 import { CATEGORIAS, type PersonaResumen } from "./personas";
 
 type Db = SupabaseClient<Database>;
@@ -324,19 +324,10 @@ export function planParaAplicar(filas: FilaCsv[], existentes: PersonaResumen[], 
   return analizar(filas, existentes, yoId).sql;
 }
 
-// La función SQL todavía no está en src/lib/db/types.ts (se generará tras aplicar la
-// migración), así que se llama con un cast mínimo. Quitar el cast al regenerar los tipos.
-type RpcSinTipos = {
-  rpc(
-    fn: "importar_personas",
-    args: { p_plan: PlanSql },
-  ): PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
-};
-
 export type ResultadoImportacion = { creadas: number; actualizadas: number };
 
 export async function aplicarImportacion(db: Db, plan: PlanSql): Promise<ResultadoImportacion> {
-  const { data, error } = await (db as unknown as RpcSinTipos).rpc("importar_personas", { p_plan: plan });
+  const { data, error } = await db.rpc("importar_personas", { p_plan: plan as unknown as Json });
   if (error) throw new Error(`No se pudo importar (${error.code ?? "sin código"})`, { cause: error });
   const r = data as Partial<ResultadoImportacion> | null;
   return { creadas: r?.creadas ?? 0, actualizadas: r?.actualizadas ?? 0 };

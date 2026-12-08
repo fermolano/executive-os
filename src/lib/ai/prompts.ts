@@ -42,9 +42,13 @@ function neutralizarEtiquetas(texto: string): string {
 }
 
 // Los títulos de ítems vienen de capturas anteriores (datos del usuario): una línea, sin etiquetas.
-function limpiar(texto: string, max = 120): string {
-  const t = neutralizarEtiquetas(texto).replace(/\s+/g, " ").trim();
-  return t.length > max ? `${t.slice(0, max)}…` : t;
+// Controles (Cc), formato/bidi/ancho cero (Cf) y separadores de línea unicode.
+const CONTROL = new RegExp("[\\p{Cc}\\p{Cf}\\u2028\\u2029]", "gu");
+
+export function limpiar(texto: string, max = 120): string {
+  const t = neutralizarEtiquetas(texto).replace(CONTROL, " ").replace(/\s+/g, " ").trim();
+  const letras = Array.from(t);
+  return letras.length > max ? `${letras.slice(0, max).join("")}…` : t;
 }
 
 function linea(...partes: (string | false | null | undefined)[]): string {
@@ -62,10 +66,10 @@ export function construirPromptClasificacion(ctx: {
         .map((p) =>
           linea(
             `id=${p.id}`,
-            p.nombre,
-            p.apodos_descriptores && `apodos: ${p.apodos_descriptores}`,
-            p.cargo && `cargo: ${p.cargo}`,
-            p.area && `área: ${p.area}`,
+            limpiar(p.nombre),
+            p.apodos_descriptores && `apodos: ${limpiar(p.apodos_descriptores)}`,
+            p.cargo && `cargo: ${limpiar(p.cargo)}`,
+            p.area && `área: ${limpiar(p.area)}`,
             p.jefe_id && `jefe_id=${p.jefe_id}`,
           ),
         )
@@ -78,8 +82,8 @@ export function construirPromptClasificacion(ctx: {
             `${i.tabla} id=${i.id}`,
             limpiar(i.titulo),
             i.persona && `persona: ${limpiar(i.persona, 60)}`,
-            i.fecha && `fecha: ${i.fecha}`,
-            `updated_at=${i.updated_at}`,
+            i.fecha && `fecha: ${limpiar(i.fecha, 40)}`,
+            `updated_at=${limpiar(i.updated_at, 40)}`,
           ),
         )
         .join("\n")

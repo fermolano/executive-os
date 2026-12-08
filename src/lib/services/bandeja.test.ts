@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { construirVista, motivoConflicto, type Registro } from "./bandeja";
+import {
+  construirVista,
+  filtroDescartable,
+  filtroReintentable,
+  limiteAtascada,
+  motivoConflicto,
+  procesandoAtascada,
+  UMBRAL_ATASCADA_MS,
+  type Registro } from "./bandeja";
 
 const base = {
   id: "c-1",
   canal: "App",
   created_at: "2026-12-08T10:00:00Z",
+  updated_at: "2026-12-08T10:00:00Z",
   estado: "pendiente_aprobacion",
   texto_original: "texto",
   error_detalle: null,
@@ -48,5 +57,23 @@ describe("motivoConflicto", () => {
     expect(motivoConflicto(accion, null, reg({ abierto: false }))).toBe("Ya no está abierto.");
     expect(motivoConflicto(accion, null, {})).toBe("El registro ya no existe.");
     expect(motivoConflicto(accion, "x", reg())).toBe("x");
+  });
+});
+
+describe("procesando atascada", () => {
+  const t0 = Date.parse("2026-12-08T10:00:00Z");
+  it("solo es atascada si está en procesando y pasaron más de 2 minutos", () => {
+    expect(procesandoAtascada("procesando", "2026-12-08T10:00:00Z", t0 + UMBRAL_ATASCADA_MS)).toBe(false);
+    expect(procesandoAtascada("procesando", "2026-12-08T10:00:00Z", t0 + UMBRAL_ATASCADA_MS + 1)).toBe(true);
+    expect(procesandoAtascada("error", "2026-12-08T10:00:00Z", t0 + 10 * UMBRAL_ATASCADA_MS)).toBe(false);
+    expect(procesandoAtascada("procesando", "no-fecha", t0 + 10 * UMBRAL_ATASCADA_MS)).toBe(false);
+  });
+  it("los filtros condicionales usan el límite de 2 minutos", () => {
+    const limite = limiteAtascada(t0);
+    expect(limite).toBe("2026-12-08T09:58:00.000Z");
+    expect(filtroReintentable(limite)).toBe("estado.eq.error,and(estado.eq.procesando,updated_at.lt.2026-12-08T09:58:00.000Z)");
+    expect(filtroDescartable(limite)).toBe(
+      "estado.in.(pendiente_aprobacion,error),and(estado.eq.procesando,updated_at.lt.2026-12-08T09:58:00.000Z)",
+    );
   });
 });

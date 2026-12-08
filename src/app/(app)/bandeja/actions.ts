@@ -1,15 +1,14 @@
 "use server";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { crearProveedorLlm } from "@/lib/ai/elegir-proveedor";
 import { validarAccionesAprobacion } from "@/lib/ai/esquemas";
+import { procesarCapturaComoAgente } from "@/lib/agents/servicios";
 import { verificarAal2 } from "@/lib/auth/sesion";
 import { crearClienteServidor } from "@/lib/db/server";
-import type { Database, Json } from "@/lib/db/types";
+import type { Json } from "@/lib/db/types";
+import { filtroDescartable, filtroReintentable, limiteAtascada } from "@/lib/services/bandeja";
 import { crearCaptura, MAX_CAPTURA } from "@/lib/services/capturas";
-import { marcarCapturaConError, procesarCaptura } from "@/lib/services/procesar-captura";
 
 export type Resultado = { ok: true } | { ok: false; error: string };
 export type ResultadoAprobar = { ok: true; aplicadas: number; conflictos: number } | { ok: false; error: string };
@@ -28,23 +27,11 @@ function refrescar() {
   revalidatePath("/", "layout"); // contadores
 }
 
-// Clasifica después de responder. Decisión (Next 16): en Server Functions `cookies()` sí se puede
-// usar dentro de after(), pero la respuesta ya salió y el cliente de sesión no podría reescribir
-// cookies de renovación. Por eso el cliente de sesión se crea ANTES y se captura en el cierre;
-// su JWT (aal2) vale de sobra para los segundos que dura la clasificación.
+// Clasifica después de responder, con el cliente admin acotado al userId de la sesión ya
+// verificada (aal2): un JWT de sesión que expire no puede dejar la captura atascada.
 // Nunca lanza ni registra el texto: ante cualquier fallo la captura queda en 'error'.
-function programarProcesamiento(db: SupabaseClient<Database>, capturaId: string, userId: string) {
-  after(async () => {
-    try {
-      await procesarCaptura(capturaId, { db, llm: crearProveedorLlm(), userId });
-    } catch {
-      try {
-        await marcarCapturaConError(db, capturaId, userId);
-      } catch {
-        /* sin más recurso; sin log: podría arrastrar datos de la captura */
-      }
-    }
-  });
+function programarProcesamiento(capturaId: string, userId: string) {
+  after(() => procesarCapturaComoAgente(capturaId, userId));
 }
 
 export async function crearCapturaAccion(texto: string): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
@@ -56,7 +43,7 @@ export async function crearCapturaAccion(texto: string): Promise<{ ok: true; id:
   try {
     const db = await crearClienteServidor();
     const { id } = await crearCaptura(db, { userId: sesion.user.id, canal: "App", texto: limpio });
-    programarProcesamiento(db, id, sesion.user.id);
+    programarProcesamiento(id, sesion.user.id);
     refrescar();
     return { ok: true, id };
   } catch {
@@ -70,16 +57,17 @@ export async function reintentarCapturaAccion(id: string): Promise<Resultado> {
   if (!UUID.test(id)) return { ok: false, error: "Datos no válidos" };
   try {
     const db = await crearClienteServidor();
-    // Condicional: solo desde 'error' (dos clics seguidos no procesan dos veces).
+    // Condicional: solo desde 'error' o 'procesando' atascada (>2 min); dos clics seguidos no
+    // procesan dos veces porque el update renueva updated_at.
     const { data, error } = await db
       .from("capturas")
       .update({ estado: "procesando", error_detalle: null })
       .eq("id", id)
-      .eq("estado", "error")
+      .or(filtroReintentable(limiteAtascada()))
       .select("id");
     if (error) throw new Error(error.code);
-    if (!data?.length) return { ok: false, error: "Esa anotación ya no está en error." };
-    programarProcesamiento(db, id, sesion.user.id);
+    if (!data?.length) return { ok: false, error: "Esa anotación no se puede reintentar ahora." };
+    programarProcesamiento(id, sesion.user.id);
   } catch {
     return { ok: false, error: GENERICO };
   }
@@ -97,25 +85,16 @@ export async function descartarCapturaAccion(id: string): Promise<Resultado> {
       .from("capturas")
       .update({ estado: "descartada" })
       .eq("id", id)
-      .eq("estado", "pendiente_aprobacion")
+      .or(filtroDescartable(limiteAtascada()))
       .select("id");
     if (error) throw new Error(error.code);
-    if (!data?.length) return { ok: false, error: "Esa anotación ya no está pendiente." };
+    if (!data?.length) return { ok: false, error: "Esa anotación ya no se puede descartar." };
   } catch {
     return { ok: false, error: GENERICO };
   }
   refrescar();
   return { ok: true };
 }
-
-// Cast estrecho: src/lib/db/types.ts se regenera con `npm run db:types` tras `supabase db push`
-// (lo hace el humano); hasta entonces aplicar_captura no está en los tipos generados.
-type RpcAplicar = {
-  rpc(
-    fn: "aplicar_captura",
-    args: { p_captura_id: string; p_acciones: Json },
-  ): PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
-};
 
 function mensajeAplicar(e: { code?: string; message?: string }): string {
   const m = e.message ?? "";
@@ -153,7 +132,7 @@ export async function aprobarCapturaAccion(id: string, acciones: unknown): Promi
     if (!v.ok) {
       return { ok: false, error: v.error.startsWith("salida no válida") ? "Alguna acción tiene datos no válidos." : v.error };
     }
-    const { data, error } = await (db as unknown as RpcAplicar).rpc("aplicar_captura", {
+    const { data, error } = await db.rpc("aplicar_captura", {
       p_captura_id: id,
       p_acciones: v.acciones as unknown as Json,
     });

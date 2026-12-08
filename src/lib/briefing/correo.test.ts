@@ -62,3 +62,16 @@ describe("renderBriefingCorreo", () => {
     expect(html).not.toMatch(/<img|<link|src=/i);
   });
 });
+
+describe("nombres en el correo", () => {
+  it("topa los nombres a 160 caracteres con … y quita bidi", () => {
+    const largo = "M".repeat(300);
+    const { html } = renderBriefingCorreo(
+      base({ cumpleanos: [{ ...cumple, nombre: `\u202E${largo}` }] }),
+      { incluirDetallePersonal: false },
+    );
+    expect(html).not.toContain(largo);
+    expect(html).toContain(`<strong>${"M".repeat(160)}…</strong>`);
+    expect(html).not.toMatch(/\u202E/);
+  });
+});

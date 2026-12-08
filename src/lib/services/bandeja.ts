@@ -8,6 +8,7 @@ export type CapturaVista = {
   id: string;
   canal: string;
   creada: string;
+  actualizada: string;
   estado: "procesando" | "pendiente_aprobacion" | "error";
   texto: string;
   error: string | null;
@@ -29,8 +30,31 @@ export type Registro = {
 
 type FilaCaptura = Pick<
   Database["public"]["Tables"]["capturas"]["Row"],
-  "id" | "canal" | "created_at" | "estado" | "texto_original" | "error_detalle" | "propuesta_json" | "aplicados_json"
+  "id" | "canal" | "created_at" | "updated_at" | "estado" | "texto_original" | "error_detalle" | "propuesta_json" | "aplicados_json"
 >;
+
+// Una captura en 'procesando' sin cambios durante más de 2 minutos se considera atascada
+// (el proceso en segundo plano murió): se puede reintentar o descartar.
+export const UMBRAL_ATASCADA_MS = 2 * 60 * 1000;
+
+export function procesandoAtascada(estado: string, actualizada: string, ahora: number = Date.now()): boolean {
+  if (estado !== "procesando") return false;
+  const t = Date.parse(actualizada);
+  return Number.isFinite(t) && ahora - t > UMBRAL_ATASCADA_MS;
+}
+
+export function limiteAtascada(ahora: number = Date.now()): string {
+  return new Date(ahora - UMBRAL_ATASCADA_MS).toISOString();
+}
+
+// Filtros .or() de PostgREST para los updates condicionales de las acciones.
+export function filtroReintentable(limiteIso: string): string {
+  return `estado.eq.error,and(estado.eq.procesando,updated_at.lt.${limiteIso})`;
+}
+
+export function filtroDescartable(limiteIso: string): string {
+  return `estado.in.(pendiente_aprobacion,error),and(estado.eq.procesando,updated_at.lt.${limiteIso})`;
+}
 
 // Pura: convierte la fila guardada en el modelo de la vista. Las acciones que ya no pasan el
 // esquema se omiten y se cuentan (ilegibles) en vez de romper la página.
@@ -54,6 +78,7 @@ export function construirVista(f: FilaCaptura): CapturaVista {
     id: f.id,
     canal: f.canal,
     creada: f.created_at,
+    actualizada: f.updated_at,
     estado: f.estado as CapturaVista["estado"],
     texto: f.texto_original,
     error: f.error_detalle,
@@ -68,7 +93,7 @@ export function construirVista(f: FilaCaptura): CapturaVista {
 export async function listarCapturasBandeja(db: Db): Promise<CapturaVista[]> {
   const { data, error } = await db
     .from("capturas")
-    .select("id, canal, created_at, estado, texto_original, error_detalle, propuesta_json, aplicados_json")
+    .select("id, canal, created_at, updated_at, estado, texto_original, error_detalle, propuesta_json, aplicados_json")
     .in("estado", ["procesando", "pendiente_aprobacion", "error"])
     .order("created_at", { ascending: false })
     .limit(50);

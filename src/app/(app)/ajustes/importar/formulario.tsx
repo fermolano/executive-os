@@ -100,6 +100,9 @@ export function FormularioImportar() {
           <p className="text-sm text-ink-primary">
             Vista previa: {vista.nuevas.length} nuevas, {vista.actualizadas.length} actualizadas. Nada se guarda hasta que confirmes.
           </p>
+          <p className="text-[13px] text-ink-secondary">
+            En las personas que ya existen, los datos clave del archivo se agregan a los datos clave existentes (no los reemplazan).
+          </p>
 
           <Grupo titulo={`Ambiguas (${vista.ambiguas.length}): bloquean la importación`} alerta vacio={vista.ambiguas.length === 0}>
             {vista.ambiguas.map((a) => (

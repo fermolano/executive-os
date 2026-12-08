@@ -1,5 +1,5 @@
 import { diaSemana, fechaCorta } from "@/lib/fechas";
-import { LINEA_FIJA, limpiarTextoLibre, plano, renderBriefingTexto } from "./texto";
+import { LINEA_FIJA, limpiarTextoLibre, nombrePlano, plano, renderBriefingTexto } from "./texto";
 import type { Briefing } from "./tipos";
 
 const ESCAPES: Record<string, string> = {
@@ -16,6 +16,7 @@ function esc(s: string): string {
 
 // Texto libre del usuario: misma limpieza que el texto plano (« », sin controles), luego escapado.
 const libre = (s: string) => esc(limpiarTextoLibre(s));
+const nom = (s: string | null | undefined) => esc(nombrePlano(s));
 const est = (s: string | null | undefined) => esc(plano(s));
 const fechaTxt = (s: string | null) => (s ? est(s) : "sin fecha");
 
@@ -56,14 +57,14 @@ export function renderBriefingCorreo(
       libre(t.titulo),
       meta(`prioridad ${est(t.prioridad)}`),
       t.vencido ? alerta(`vence ${fechaTxt(t.fecha_limite)} (VENCIDO)`, DANGER) : meta(`vence ${fechaTxt(t.fecha_limite)}`),
-      ...(t.persona ? [meta(`persona: ${est(t.persona)}`)] : []),
+      ...(t.persona ? [meta(`persona: ${nom(t.persona)}`)] : []),
     ].join(" · "),
   }));
 
   const delegados = b.delegados_alerta.map((d) => ({
     html: [
       libre(d.tarea),
-      meta(`responsable: ${est(d.responsable)}`),
+      meta(`responsable: ${nom(d.responsable)}`),
       meta(`estado: ${est(d.semaforo)}`),
       meta(`límite ${fechaTxt(d.fecha_limite)}`),
       ...(d.fecha_checkin ? [meta(`check-in ${est(d.fecha_checkin)}`)] : []),
@@ -73,7 +74,7 @@ export function renderBriefingCorreo(
   const cumples = b.cumpleanos.map((c) => {
     const detalle = [c.cargo, c.area].filter((x) => plano(x)).map(libre);
     const partes = [
-      `<strong>${est(c.nombre)}</strong>${detalle.length ? ` ${meta(`(${detalle.join(", ")})`)}` : ""}`,
+      `<strong>${nom(c.nombre)}</strong>${detalle.length ? ` ${meta(`(${detalle.join(", ")})`)}` : ""}`,
       diasCumple(c.dias_faltantes),
     ];
     if (opts.incluirDetallePersonal && c.datos_clave.length) {
@@ -84,7 +85,7 @@ export function renderBriefingCorreo(
 
   const recordatorios = b.recordatorios.map((r) => ({
     html: [
-      `<strong>${est(r.persona)}</strong>`,
+      `<strong>${nom(r.persona)}</strong>`,
       `motivo: ${libre(r.motivo)}`,
       meta(`fecha ${fechaTxt(r.fecha_objetivo)}`),
       meta(est(r.recurrencia)),
@@ -92,7 +93,7 @@ export function renderBriefingCorreo(
   }));
 
   const preguntas = b.preguntas_criticas.map((q) => ({
-    html: [libre(q.tema), meta(`área: ${libre(q.area)}`), ...(q.persona ? [meta(`persona: ${est(q.persona)}`)] : [])].join(" · "),
+    html: [libre(q.tema), meta(`área: ${libre(q.area)}`), ...(q.persona ? [meta(`persona: ${nom(q.persona)}`)] : [])].join(" · "),
   }));
 
   const n = b.capturas_por_aprobar;

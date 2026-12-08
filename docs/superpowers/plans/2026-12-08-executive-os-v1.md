@@ -25,7 +25,7 @@
 - Tipografía única IBM Plex Sans con `tabular-nums` para números; prohibidas las fuentes monoespaciadas y `slashed-zero` (ver `docs/DESIGN.md` §4).
 - Tablas y columnas en español `snake_case`; código técnico en inglés salvo los términos de dominio que mapean a tablas.
 - Las migraciones `supabase/migrations/20261207000100`–`0600` ya están aplicadas en producción a mano; las nuevas migraciones se crean con `supabase migration new` y se aplican con `supabase db push`.
-- Variables de entorno: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `RESEND_API_KEY`, `BRIEFING_FROM_EMAIL`, `CRON_SECRET`. Solo en `.env.local` y en Vercel; nunca en Git ni en el chat.
+- Variables de entorno: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `RESEND_API_KEY`, `BRIEFING_FROM_EMAIL`, `CRON_SECRET`. Solo en `.env.local` y en Vercel; nunca en Git ni en el chat.
 
 ## Review Focus
 

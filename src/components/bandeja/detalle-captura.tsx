@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { aprobarCapturaAccion, descartarCapturaAccion, reintentarCapturaAccion } from "@/app/(app)/bandeja/actions";
 import { BOTON_BLANCO, BOTON_MARCA, FOCO } from "@/components/gestion/estilos";
 import type { Accion } from "@/lib/ai/esquemas";
-import { motivoConflicto, type CapturaVista, type Registro } from "@/lib/services/bandeja";
+import { motivoConflicto, procesandoAtascada, type CapturaVista, type Registro } from "@/lib/services/bandeja";
 import { atajoLibre } from "@/lib/teclado";
 import { cn } from "@/lib/utils";
 import { TarjetaAccion, type PersonaOpcion } from "./tarjeta-accion";
@@ -24,6 +24,7 @@ export function DetalleCaptura({ captura, personas, registros, onTerminar }: Pro
   const [acciones, setAcciones] = useState<Accion[]>(captura.acciones);
   const [incluidas, setIncluidas] = useState<boolean[]>(() => captura.acciones.map(() => true));
   const [pendiente, empezar] = useTransition();
+  const atascada = procesandoAtascada(captura.estado, captura.actualizada);
 
   const motivos = useMemo(
     () => acciones.map((a, i) => motivoConflicto(a, captura.conflictos[i] ?? null, registros)),
@@ -113,6 +114,19 @@ export function DetalleCaptura({ captura, personas, registros, onTerminar }: Pro
             <Loader2 size={16} strokeWidth={1.75} aria-hidden className="motion-safe:animate-spin" />
             Analizando…
           </p>
+          {atascada && (
+            <div className="flex flex-col items-start gap-3 rounded-lg bg-bg-subtle p-4">
+              <p className="text-sm text-ink-secondary">Está tardando más de lo normal. Puedes reintentar o descartar la anotación.</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={reintentar} disabled={pendiente} className={cn(BOTON_MARCA, "h-11 md:h-9")}>
+                  <RotateCcw size={16} strokeWidth={1.75} aria-hidden /> Reintentar
+                </button>
+                <button type="button" onClick={descartar} disabled={pendiente} className={cn(BOTON_BLANCO, "h-11 md:h-9", FOCO)}>
+                  Descartar
+                </button>
+              </div>
+            </div>
+          )}
           {[0, 1].map((i) => (
             <div key={i} aria-hidden className="h-24 rounded-lg border border-dashed border-border-strong bg-bg-subtle motion-safe:animate-pulse" />
           ))}
@@ -127,6 +141,9 @@ export function DetalleCaptura({ captura, personas, registros, onTerminar }: Pro
           {captura.error && <p className="text-xs text-ink-secondary">{captura.error}</p>}
           <button type="button" onClick={reintentar} disabled={pendiente} className={cn(BOTON_MARCA, "h-11 md:h-9")}>
             <RotateCcw size={16} strokeWidth={1.75} aria-hidden /> Reintentar
+          </button>
+          <button type="button" onClick={descartar} disabled={pendiente} className={cn(BOTON_BLANCO, "h-11 md:h-9", FOCO)}>
+            Descartar
           </button>
         </div>
       )}
