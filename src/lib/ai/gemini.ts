@@ -118,8 +118,10 @@ export function crearProveedorGemini(deps: { client?: GeminiClient } = {}): LlmP
         }
         if (intento >= MAX_REINTENTOS || !esReintentable(e)) {
           // Sin el mensaje original: podría reflejar el texto de la captura.
-          const estado = e instanceof ApiError ? ` ${e.status}` : "";
-          throw new Error(`gemini_error${estado}`);
+          // El código HTTP viaja como propiedad para que el llamador lo registre sin exponer el mensaje.
+          const err = new Error(e instanceof ApiError ? `gemini_error ${e.status}` : "gemini_error") as Error & { status?: number };
+          if (e instanceof ApiError) err.status = e.status;
+          throw err;
         }
       }
     }
