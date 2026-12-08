@@ -6,4 +6,6 @@ export interface LlmProvider {
     tokensEntrada: number;
     tokensSalida: number;
   }>;
+  // Solo extrae { intencion, persona_texto }: la respuesta al usuario se arma con datos, nunca con texto del LLM.
+  resolverConsulta(p: { system: string; user: string }): Promise<{ raw: unknown }>;
 }

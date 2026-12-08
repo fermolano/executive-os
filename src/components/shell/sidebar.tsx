@@ -4,6 +4,7 @@ import { LogOut, Plus, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EVENTO_CAPTURAR } from "@/components/captura/caja-captura";
+import { EVENTO_BUSCAR } from "./busqueda-cmdk";
 import { cerrarSesion } from "@/app/login/actions";
 import type { Contadores } from "@/lib/services/contadores";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,10 @@ export function Sidebar({ nombre, contadores }: { nombre: string; contadores: Co
         <Plus size={16} strokeWidth={1.75} aria-hidden /> Capturar
         <kbd className="text-xs text-white/80">C</kbd>
       </button>
-      {/* El comando ⌘K (cmdk) se conecta en una tarea posterior. */}
       <button
         type="button"
+        onClick={() => window.dispatchEvent(new Event(EVENTO_BUSCAR))}
+        title="Buscar (⌘K o /)"
         className={cn(
           "mt-2 flex h-9 items-center gap-2 rounded-lg border border-border-subtle bg-bg-surface px-3 text-sm text-ink-secondary hover:bg-bg-subtle",
           FOCO,

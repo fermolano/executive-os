@@ -1,5 +1,6 @@
 import { Toaster } from "sonner";
 import { CajaCaptura } from "@/components/captura/caja-captura";
+import { BusquedaCmdk } from "@/components/shell/busqueda-cmdk";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { Sidebar } from "@/components/shell/sidebar";
 import { requerirAal2 } from "@/lib/auth/sesion";
@@ -22,6 +23,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       </main>
       <BottomNav contadores={contadores} />
       <CajaCaptura />
+      <BusquedaCmdk />
       <Toaster position="bottom-right" />
     </div>
   );

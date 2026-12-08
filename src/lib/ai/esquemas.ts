@@ -313,3 +313,9 @@ export function validarAccionesAprobacion(
   }
   return { ok: true, acciones: r.data };
 }
+
+export const ConsultaSchema = z.object({
+  intencion: z.enum(["persona_operativa", "buscar_persona", "no_soportada"]),
+  persona_texto: z.string(),
+});
+export type Consulta = z.infer<typeof ConsultaSchema>;

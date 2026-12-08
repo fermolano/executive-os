@@ -6,6 +6,7 @@ import {
   TIMEOUT_MS,
   crearProveedorGemini,
   mapearRespuesta,
+  simplificarEsquema,
   type GeminiClient,
 } from "./gemini";
 
@@ -72,5 +73,61 @@ describe("crearProveedorGemini", () => {
     await expect(p).rejects.toThrow("gemini_error 400");
     await expect(p).rejects.not.toThrow(/SECRETO/);
     expect(c.total()).toBe(1);
+  });
+  it("resolverConsulta devuelve solo raw, con esquema de consulta y sin reintentar max_tokens", async () => {
+    const c = cliente([{ text: '{"intencion":"buscar_persona","persona_texto":"x"}' }]);
+    const r = await crearProveedorGemini({ client: c.client }).resolverConsulta(entrada);
+    expect(r).toEqual({ raw: { intencion: "buscar_persona", persona_texto: "x" } });
+    const p = c.llamadas[0] as { config: { responseJsonSchema: { properties: Record<string, unknown> } } };
+    expect(Object.keys(p.config.responseJsonSchema.properties)).toEqual(["intencion", "persona_texto"]);
+    const c2 = cliente([{ text: "{", candidates: [{ finishReason: "MAX_TOKENS" }] }, ok]);
+    await expect(crearProveedorGemini({ client: c2.client }).resolverConsulta(entrada)).rejects.toThrow("max_tokens");
+    expect(c2.total()).toBe(1);
+  });
+  it("400 'too many states' reintenta una sola vez sin esquema y funciona", async () => {
+    const c = cliente([new ApiError({ message: "schema produces a constraint that has too many states", status: 400 }), ok]);
+    await crearProveedorGemini({ client: c.client }).clasificarCaptura(entrada);
+    expect(c.total()).toBe(2);
+    const [primera, segunda] = c.llamadas as { config: Record<string, unknown> }[];
+    expect(primera.config.responseJsonSchema).toBeDefined();
+    expect(segunda.config.responseJsonSchema).toBeUndefined();
+    expect(segunda.config.responseMimeType).toBe("application/json");
+  });
+  it("si la llamada sin esquema también falla con 'too many states' no vuelve a intentarlo", async () => {
+    const e = () => new ApiError({ message: "too many states", status: 400 });
+    const c = cliente([e(), e(), ok]);
+    await expect(crearProveedorGemini({ client: c.client }).resolverConsulta(entrada)).rejects.toThrow("gemini_error 400");
+    expect(c.total()).toBe(2);
+  });
+  it("otro 400 no reintenta", async () => {
+    const c = cliente([new ApiError({ message: "invalid argument", status: 400 }), ok]);
+    await expect(crearProveedorGemini({ client: c.client }).clasificarCaptura(entrada)).rejects.toThrow("gemini_error 400");
+    expect(c.total()).toBe(1);
+  });
+});
+
+describe("simplificarEsquema", () => {
+  it("quita las claves no soportadas a cualquier profundidad y conserva la estructura", () => {
+    const r = simplificarEsquema({
+      $schema: "x",
+      type: "object",
+      required: ["a"],
+      properties: {
+        a: { type: "string", pattern: "^x", format: "date", minLength: 1, maxLength: 5, enum: ["x", "y"] },
+        format: { type: "string" },
+        l: { type: "array", minItems: 1, maxItems: 20, items: { anyOf: [{ type: "integer", minimum: 0, maximum: 3, exclusiveMinimum: 0, exclusiveMaximum: 9 }, { type: "null" }] } },
+      },
+      $defs: { d: { type: "string", pattern: "p" } },
+    });
+    expect(r).toEqual({
+      type: "object",
+      required: ["a"],
+      properties: {
+        a: { type: "string", enum: ["x", "y"] },
+        format: { type: "string" },
+        l: { type: "array", items: { anyOf: [{ type: "integer" }, { type: "null" }] } },
+      },
+      $defs: { d: { type: "string" } },
+    });
   });
 });

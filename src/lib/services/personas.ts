@@ -92,6 +92,27 @@ export async function buscarPersonas(db: Db, texto: string, limite = 20): Promis
   return (data ?? []).map((f) => f.persona_id);
 }
 
+// Igual que buscarPersonas pero con la relevancia (umbrales de la consulta "¿qué tengo con X?").
+export async function buscarPersonasConRelevancia(
+  db: Db,
+  texto: string,
+  limite = 8,
+): Promise<(PersonaResumen & { relevancia: number })[]> {
+  const t = texto.trim();
+  if (!t) return [];
+  const { data, error } = await db.rpc("buscar_personas", { p_texto: t, p_limite: limite });
+  if (error) falla("No se pudo buscar", error);
+  return (data ?? []).map((f) => ({
+    id: f.persona_id,
+    nombre: f.nombre,
+    apodos_descriptores: f.apodos_descriptores,
+    cargo: f.cargo,
+    area: f.area,
+    jefe_id: null,
+    relevancia: f.relevancia,
+  }));
+}
+
 export async function obtenerCascada(db: Db, personaId: string, incluirEquipo: boolean): Promise<Cascada | null> {
   const { data, error } = await db.rpc("obtener_briefing_cascada", {
     p_persona_id: personaId,

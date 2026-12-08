@@ -61,7 +61,7 @@ export async function procesarCaptura(
   capturaId: string,
   deps: {
     db: Db;
-    llm: LlmProvider;
+    llm: Pick<LlmProvider, "clasificarCaptura">;
     ahora?: Date;
     // Obligatorio con el cliente admin (RLS no aplica); con el de sesión, RLS ya acota.
     userId?: string;

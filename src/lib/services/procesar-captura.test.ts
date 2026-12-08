@@ -73,7 +73,7 @@ const valida = {
   resumen: "Un pendiente",
 };
 
-const llmOk: LlmProvider = {
+const llmOk: Pick<LlmProvider, "clasificarCaptura"> = {
   clasificarCaptura: async () => ({ raw: valida, modelo: "m-test", tokensEntrada: 100, tokensSalida: 20 }),
 };
 
@@ -112,7 +112,7 @@ describe("procesarCaptura", () => {
 
   it("si el provider lanza, deja estado error sin texto ni detalle del error y conserva el texto", async () => {
     const e = escenario();
-    const llm: LlmProvider = {
+    const llm: Pick<LlmProvider, "clasificarCaptura"> = {
       clasificarCaptura: async () => {
         throw new Error(`falló con ${TEXTO}`);
       },
@@ -127,7 +127,7 @@ describe("procesarCaptura", () => {
 
   it("salida inválida del LLM deja error validacion sin volcar la salida", async () => {
     const e = escenario();
-    const llm: LlmProvider = {
+    const llm: Pick<LlmProvider, "clasificarCaptura"> = {
       clasificarCaptura: async () => ({ raw: { acciones: "SALIDA-RARA", resumen: 1 }, modelo: "m", tokensEntrada: 1, tokensSalida: 1 }),
     };
     await procesarCaptura("c-1", { db: e.db, llm, userId: "u-1" });
@@ -139,7 +139,7 @@ describe("procesarCaptura", () => {
 
   it("texto no JSON deja error json_invalido", async () => {
     const e = escenario();
-    const llm: LlmProvider = {
+    const llm: Pick<LlmProvider, "clasificarCaptura"> = {
       clasificarCaptura: async () => ({ raw: "no es json", modelo: "m", tokensEntrada: 1, tokensSalida: 1 }),
     };
     await procesarCaptura("c-1", { db: e.db, llm, userId: "u-1" });
@@ -149,7 +149,7 @@ describe("procesarCaptura", () => {
   it("filtra todas las consultas por user_id y no ve personas de otro usuario", async () => {
     const e = escenario();
     let vistas: string[] = [];
-    const llm: LlmProvider = {
+    const llm: Pick<LlmProvider, "clasificarCaptura"> = {
       clasificarCaptura: async ({ system, user }) => {
         vistas = [system, user];
         return { raw: valida, modelo: "m", tokensEntrada: 1, tokensSalida: 1 };
@@ -166,7 +166,7 @@ describe("procesarCaptura", () => {
   it("no procesa una captura de otro usuario", async () => {
     const e = escenario();
     let llamado = false;
-    const llm: LlmProvider = {
+    const llm: Pick<LlmProvider, "clasificarCaptura"> = {
       clasificarCaptura: async () => {
         llamado = true;
         return { raw: valida, modelo: "m", tokensEntrada: 1, tokensSalida: 1 };
