@@ -73,9 +73,11 @@ export async function obtenerYo(db: Db): Promise<{ id: string; nombre: string } 
 // Excluye el nodo "yo". Los inactivos solo se incluyen si se piden.
 export async function listarPersonas(
   db: Db,
-  { incluirInactivos = false }: { incluirInactivos?: boolean } = {},
+  { incluirInactivos = false, userId }: { incluirInactivos?: boolean; userId?: string } = {},
 ): Promise<PersonaDirectorio[]> {
   let consulta = db.from("personas").select(COLUMNAS_DIRECTORIO).eq("es_yo", false);
+  // Con el cliente admin (agentes) RLS no aplica: el filtro por userId es obligatorio.
+  if (userId) consulta = consulta.eq("user_id", userId);
   if (!incluirInactivos) consulta = consulta.eq("activo", true);
   const { data, error } = await consulta.order("nombre");
   if (error) falla("No se pudo leer el directorio", error);
@@ -88,6 +90,27 @@ export async function buscarPersonas(db: Db, texto: string, limite = 20): Promis
   const { data, error } = await db.rpc("buscar_personas", { p_texto: t, p_limite: limite });
   if (error) falla("No se pudo buscar", error);
   return (data ?? []).map((f) => f.persona_id);
+}
+
+// Igual que buscarPersonas pero con la relevancia (umbrales de la consulta "¿qué tengo con X?").
+export async function buscarPersonasConRelevancia(
+  db: Db,
+  texto: string,
+  limite = 8,
+): Promise<(PersonaResumen & { relevancia: number })[]> {
+  const t = texto.trim();
+  if (!t) return [];
+  const { data, error } = await db.rpc("buscar_personas", { p_texto: t, p_limite: limite });
+  if (error) falla("No se pudo buscar", error);
+  return (data ?? []).map((f) => ({
+    id: f.persona_id,
+    nombre: f.nombre,
+    apodos_descriptores: f.apodos_descriptores,
+    cargo: f.cargo,
+    area: f.area,
+    jefe_id: null,
+    relevancia: f.relevancia,
+  }));
 }
 
 export async function obtenerCascada(db: Db, personaId: string, incluirEquipo: boolean): Promise<Cascada | null> {

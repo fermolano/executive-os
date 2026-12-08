@@ -75,7 +75,15 @@ export default async function PaginaPersonas({ searchParams }: { searchParams: P
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">Personas</h1>
-        <BotonNuevaPersona jefes={jefes} />
+        <div className="flex items-center gap-3">
+          <Link
+            href="/ajustes/importar"
+            className={cn("flex min-h-11 items-center px-2 text-[13px] font-medium text-brand hover:underline", FOCO)}
+          >
+            Importar CSV
+          </Link>
+          <BotonNuevaPersona jefes={jefes} />
+        </div>
       </div>
 
       <div role="tablist" aria-label="Vista" className="flex items-center gap-1 border-b border-border-subtle">

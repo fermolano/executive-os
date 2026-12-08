@@ -1,0 +1,51 @@
+{
+  "nombre": "cerrar-delegado",
+  "texto": "Eulalia ya entregó el informe de inventarios, quedó perfecto.",
+  "personas": [
+    {
+      "id": "p-eulalia",
+      "nombre": "Eulalia Montenegro",
+      "apodos_descriptores": "",
+      "cargo": "Jefa de Bodega",
+      "area": "Operaciones",
+      "jefe_id": null
+    },
+    {
+      "id": "p-rufino",
+      "nombre": "Rufino Salcedo",
+      "apodos_descriptores": "",
+      "cargo": "Analista",
+      "area": "Compras",
+      "jefe_id": null
+    }
+  ],
+  "items": [
+    {
+      "id": "d-inventarios",
+      "tabla": "delegados",
+      "titulo": "Informe de inventarios",
+      "persona": "Eulalia Montenegro",
+      "fecha": "2026-12-09",
+      "updated_at": "2026-12-04T15:00:00+00:00"
+    },
+    {
+      "id": "d-compras",
+      "tabla": "delegados",
+      "titulo": "Cotización de empaques",
+      "persona": "Rufino Salcedo",
+      "fecha": "2026-12-12",
+      "updated_at": "2026-12-04T15:00:00+00:00"
+    }
+  ],
+  "esperado": {
+    "acciones": [
+      {
+        "tipo": "cerrar_item",
+        "ref_id": "d-inventarios"
+      }
+    ],
+    "opcionales": [
+      "nota_persona"
+    ]
+  }
+}

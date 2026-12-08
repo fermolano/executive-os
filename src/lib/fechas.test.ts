@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diaSemana, fechaCorta, hoyEn } from "./fechas";
+import { diaSemana, fechaCorta, fechaEnZona, hoyEn } from "./fechas";
 
 describe("hoyEn", () => {
   it("devuelve la fecha civil en la zona indicada", () => {
@@ -27,5 +27,12 @@ describe("fechaCorta", () => {
 describe("diaSemana", () => {
   it("devuelve el día de la semana en español", () => {
     expect(diaSemana("2026-12-07")).toBe("lunes");
+  });
+});
+
+describe("fechaEnZona", () => {
+  it("convierte un timestamptz UTC a la fecha civil de la zona", () => {
+    expect(fechaEnZona("2026-12-09T03:30:00Z", "America/Bogota")).toBe("2026-12-08");
+    expect(fechaEnZona("2026-12-09T05:00:00Z", "America/Bogota")).toBe("2026-12-09");
   });
 });

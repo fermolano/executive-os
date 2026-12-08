@@ -1,0 +1,52 @@
+name: backup
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    # schedule always runs on the default branch; this guards manual runs.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install postgresql-client 17 and age
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Dump and encrypt (no plaintext on disk)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          : "${SUPABASE_DB_URL:?missing secret SUPABASE_DB_URL}"
+          : "${BACKUP_AGE_RECIPIENT:?missing variable BACKUP_AGE_RECIPIENT}"
+          FILE="backup-$(date -u +%F).dump.age"
+          /usr/lib/postgresql/17/bin/pg_dump --format=custom --no-owner --schema=public --schema=auth "$SUPABASE_DB_URL" \
+            | age -r "$BACKUP_AGE_RECIPIENT" > "$FILE"
+          test -s "$FILE"
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+          echo "Encrypted backup written ($(stat -c %s "$FILE") bytes)"
+
+      - name: Compute artifact name
+        run: echo "ARTIFACT=backup-$(date -u +%F)" >> "$GITHUB_ENV"
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ env.FILE }}
+          retention-days: 14
+          if-no-files-found: error

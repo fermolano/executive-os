@@ -1,0 +1,57 @@
+{
+  "nombre": "prioridad-alta",
+  "texto": "Urgente: renovar la póliza de seguros hoy mismo.",
+  "personas": [
+    {
+      "id": "p-marisela",
+      "nombre": "Marisela Quintanilla",
+      "apodos_descriptores": "la de finanzas",
+      "cargo": "Directora Financiera",
+      "area": "Finanzas",
+      "jefe_id": null
+    },
+    {
+      "id": "p-ubaldo",
+      "nombre": "Ubaldo Ferreira",
+      "apodos_descriptores": "",
+      "cargo": "Jefe de Logística",
+      "area": "Operaciones",
+      "jefe_id": null
+    },
+    {
+      "id": "p-ximena",
+      "nombre": "Ximena Arrieta",
+      "apodos_descriptores": "la de comercial",
+      "cargo": "Gerente Comercial",
+      "area": "Comercial",
+      "jefe_id": null
+    },
+    {
+      "id": "p-carlos-z",
+      "nombre": "Carlos Zamudio",
+      "apodos_descriptores": "",
+      "cargo": "Jefe de Planta",
+      "area": "Operaciones",
+      "jefe_id": "p-ubaldo"
+    },
+    {
+      "id": "p-carlos-p",
+      "nombre": "Carlos Pellicer",
+      "apodos_descriptores": "",
+      "cargo": "Analista de Compras",
+      "area": "Compras",
+      "jefe_id": null
+    }
+  ],
+  "esperado": {
+    "acciones": [
+      {
+        "tipo": "pendiente",
+        "persona": null,
+        "prioridad": "Alta",
+        "fecha_limite": "2026-12-07"
+      }
+    ],
+    "opcionales": []
+  }
+}

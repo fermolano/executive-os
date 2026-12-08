@@ -48,3 +48,8 @@ export function diaSemana(fechaIso: string): string {
     .format(aUtc(fechaIso))
     .toLowerCase();
 }
+
+// Fecha (YYYY-MM-DD) de un instante ISO (timestamptz) en la zona del usuario.
+export function fechaEnZona(iso: string, zona: string): string {
+  return hoyEn(zona, new Date(iso));
+}

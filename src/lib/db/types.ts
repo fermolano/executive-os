@@ -678,6 +678,10 @@ export type Database = {
       }
     }
     Functions: {
+      aplicar_captura: {
+        Args: { p_acciones: Json; p_captura_id: string }
+        Returns: Json
+      }
       asegurar_inicializacion: { Args: { p_nombre?: string }; Returns: string }
       buscar_personas: {
         Args: { p_limite?: number; p_texto: string; p_user_id?: string }
@@ -705,6 +709,7 @@ export type Database = {
         Returns: number
       }
       hoy_local: { Args: { p_user_id?: string }; Returns: string }
+      importar_personas: { Args: { p_plan: Json }; Returns: Json }
       normalizar: { Args: { p_texto: string }; Returns: string }
       obtener_briefing: { Args: { p_user_id?: string }; Returns: Json }
       obtener_briefing_cascada: {

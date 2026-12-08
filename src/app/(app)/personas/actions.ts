@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { verificarAal2 } from "@/lib/auth/sesion";
 import { crearClienteServidor } from "@/lib/db/server";
-import { hoyEn } from "@/lib/fechas";
+import { hoyDelUsuario } from "@/lib/services/hoy";
 import { buscarPersonas, CATEGORIAS } from "@/lib/services/personas";
 import { marcarRecordatorioHecho } from "@/lib/services/recordatorios";
 
@@ -142,12 +142,6 @@ export async function cambiarActivo(id: string, activo: boolean): Promise<Result
   if (!data || data.length === 0) return { ok: false, error: "No se encontró a la persona." };
   refrescar(id);
   return { ok: true };
-}
-
-async function hoyDelUsuario(userId: string): Promise<string> {
-  const db = await crearClienteServidor();
-  const { data } = await db.from("ajustes_usuario").select("zona_horaria").eq("user_id", userId).maybeSingle();
-  return hoyEn(data?.zona_horaria ?? "America/Bogota");
 }
 
 const nota = z.object({

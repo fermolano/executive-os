@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Drawer } from "vaul";
+import { EVENTO_CAPTURAR } from "@/components/captura/caja-captura";
 import { cerrarSesion } from "@/app/login/actions";
 import type { Contadores } from "@/lib/services/contadores";
 import { cn } from "@/lib/utils";
@@ -60,12 +61,16 @@ export function BottomNav({ contadores }: { contadores: Contadores }) {
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border-subtle bg-bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {principales.map(renderItem)}
-      <Link href="/hoy#capturar" className={cn(ITEM, "text-brand", FOCO)}>
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event(EVENTO_CAPTURAR))}
+        className={cn(ITEM, "text-brand", FOCO)}
+      >
         <span className="flex size-10 items-center justify-center rounded-full bg-brand text-white">
           <Plus size={20} strokeWidth={1.75} aria-hidden />
         </span>
         Capturar
-      </Link>
+      </button>
       {renderItem(personas)}
       <Drawer.Root open={abierto} onOpenChange={setAbierto}>
         <Drawer.Trigger
