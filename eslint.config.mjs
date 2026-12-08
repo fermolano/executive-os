@@ -19,9 +19,9 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": [
         "error",
         {
-          paths: [
+          patterns: [
             {
-              name: "@/lib/db/admin",
+              group: ["**/db/admin", "@/lib/db/admin"],
               message:
                 "La llave de servicio solo se importa desde src/lib/agents/** o src/app/api/cron/**.",
             },

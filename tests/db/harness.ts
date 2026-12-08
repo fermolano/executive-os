@@ -20,6 +20,10 @@ create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
+create function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+$$;
+grant execute on function auth.jwt() to anon, authenticated, service_role;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
@@ -61,9 +65,13 @@ export async function comoUsuario<T = Record<string, unknown>>(
   uid: string,
   sql: string,
   params: unknown[] = [],
+  aal: "aal1" | "aal2" = "aal2",
 ): Promise<T[]> {
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
     uid,
+  ]);
+  await db.query("select set_config('request.jwt.claims', $1, false)", [
+    JSON.stringify({ sub: uid, aal }),
   ]);
   await db.exec("set role authenticated;");
   try {
@@ -71,7 +79,7 @@ export async function comoUsuario<T = Record<string, unknown>>(
     return result.rows;
   } finally {
     await db.exec(
-      "reset role; select set_config('request.jwt.claim.sub', '', false);",
+      "reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);",
     );
   }
 }
@@ -82,7 +90,7 @@ export async function comoServicio<T = Record<string, unknown>>(
   params: unknown[] = [],
 ): Promise<T[]> {
   await db.exec(
-    "set role service_role; select set_config('request.jwt.claim.sub', '', false);",
+    "set role service_role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);",
   );
   try {
     const result = await db.query<T>(sql, params);
