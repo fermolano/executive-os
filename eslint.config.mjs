@@ -14,6 +14,26 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".superpowers/**",
   ]),
+  {
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/lib/db/admin",
+              message:
+                "La llave de servicio solo se importa desde src/lib/agents/** o src/app/api/cron/**.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/lib/agents/**", "src/app/api/cron/**"],
+    rules: { "no-restricted-imports": "off" },
+  },
 ]);
 
 export default eslintConfig;
