@@ -31,7 +31,7 @@ Evitamos dos extremos: el "AI design slop" (gradientes, brillos, glassmorphism) 
 ### Escritorio (`≥ 1024px`)
 - **Barra lateral fija de `240px`** sobre `--bg-frame`:
   - **Encabezado:** nombre de la app y, debajo, el nombre del usuario.
-  - **Acción principal:** la caja de captura vive en el encabezado del lienzo de Hoy y está disponible en todas las vistas con el atajo `C`. La barra lateral tiene el botón `Capturar` (sólido, color de marca).
+  - **Acción principal:** la caja de captura vive en el encabezado del lienzo de Hoy y está disponible en todas las vistas con el atajo `C`. La barra lateral tiene el botón `Anotar` (sólido, color de marca).
   - **Búsqueda rápida:** botón `Buscar ⌘K`, que abre `cmdk`.
   - **Navegación operativa**, en el orden del prototipo, con contador cuando aplica:
     - `Hoy`
@@ -45,7 +45,7 @@ Evitamos dos extremos: el "AI design slop" (gradientes, brillos, glassmorphism) 
 - **Contenedor interno:** ancho máximo de `1200px` y padding de `24px` a `32px`. Dentro del lienzo no se anidan tarjetas: las secciones se separan con `32px` de espacio y divisores `1px solid --border-subtle`.
 
 ### Móvil (`< 1024px`)
-- **Navegación inferior fija** de 5 ítems con ícono y etiqueta corta, altura mínima de `56px`: `Hoy`, `Bandeja`, `Capturar` (central, destacado), `Personas`, `Más`.
+- **Navegación inferior fija** de 5 ítems con ícono y etiqueta corta, altura mínima de `56px`: `Hoy`, `Bandeja`, `Anotar` (central, destacado), `Personas`, `Más`.
 - **Captura en móvil:** pantalla completa con un `textarea` grande, compatible con el dictado de Wispr Flow y con el botón Enviar al alcance del pulgar.
 - **Detalles en hojas inferiores** (`vaul`), nunca en modales centrados: la ficha de persona, la edición rápida, la revisión de una captura y el modal "Delegar →".
 - **Área táctil mínima** de `44px × 44px`.
@@ -137,7 +137,7 @@ Dirección visual: **ejecutiva sobria**. Neutros fríos más el índigo del prot
 ## 5. Patrones clave
 
 ### A. Hoy: jerarquía asimétrica (prohibido poner 4 cajas iguales)
-- **Arriba:** la caja dual `Capturar | Preguntar`, con su modo visible. Conserva los ids semánticos del prototipo (`eos-dual-input`, `eos-mode-capturar`, `eos-mode-preguntar`, `eos-dual-submit`, `eos-query-result`).
+- **Arriba:** la caja dual `Anotar | Preguntar`, con su modo visible. Conserva los ids semánticos del prototipo (`eos-dual-input`, `eos-mode-capturar`, `eos-mode-preguntar`, `eos-dual-submit`, `eos-query-result`).
 - **Bloque protagonista** (izquierda, ~60%): *lo que requiere atención hoy*, en filas escaneables:
   - delegados vencidos y próximos;
   - pendientes críticos;
@@ -203,7 +203,7 @@ No se reinventan interacciones complejas ni se dejan los estilos por defecto de 
 - **Íconos:** `lucide-react`, con trazo de `1.75px` y tamaño de `16px` a `18px`. Nunca emojis como íconos de interfaz.
 - **Toasts:** `sonner`. Son obligatorios al aprobar o descartar una captura, al delegar, al completar, al revocar un token y en los errores.
 - **Hojas móviles:** `vaul`.
-- **Búsqueda rápida:** `cmdk` con `⌘K` / `Ctrl+K`. Salta a cualquier persona, pregunta o delegado y también abre "Capturar".
+- **Búsqueda rápida:** `cmdk` con `⌘K` / `Ctrl+K`. Salta a cualquier persona, pregunta o delegado y también abre "Anotar".
 - **Atajos de teclado** en escritorio:
   - `C`: capturar;
   - `/`: buscar;

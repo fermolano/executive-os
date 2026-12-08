@@ -18,7 +18,7 @@ const ENCABEZADOS = [
   "## 3. CUMPLEANOS (HOY Y PROXIMOS DIAS)",
   "## 4. RECORDATORIOS DE PERSONAS",
   "## 5. PREGUNTAS CRITICAS ABIERTAS",
-  "## 6. CAPTURAS POR APROBAR",
+  "## 6. ANOTACIONES POR APROBAR",
 ];
 
 function conPendiente(titulo: string): Briefing {

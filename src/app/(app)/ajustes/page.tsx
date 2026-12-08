@@ -6,7 +6,7 @@ import { FormularioPreferencias } from "./preferencias";
 import { BotonRevocar, CrearToken } from "./tokens";
 
 const ETIQUETA_PERMISO: Record<string, string> = {
-  "capture:write": "Enviar capturas",
+  "capture:write": "Enviar anotaciones",
   "briefing:read": "Leer briefing",
 };
 

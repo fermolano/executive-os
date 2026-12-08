@@ -24,13 +24,13 @@ export function Sidebar({ nombre, contadores }: { nombre: string; contadores: Co
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event(EVENTO_CAPTURAR))}
-        title="Capturar (C)"
+        title="Anotar (C)"
         className={cn(
           "flex h-9 items-center justify-center gap-2 rounded-lg bg-brand text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover",
           FOCO,
         )}
       >
-        <Plus size={16} strokeWidth={1.75} aria-hidden /> Capturar
+        <Plus size={16} strokeWidth={1.75} aria-hidden /> Anotar
         <kbd className="text-xs text-white/80">C</kbd>
       </button>
       <button

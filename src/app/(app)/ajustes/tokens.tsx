@@ -6,7 +6,7 @@ import { crearTokenAgente, revocarToken } from "./actions";
 
 const PERMISOS = [
   { valor: "briefing:read", etiqueta: "Leer briefing" },
-  { valor: "capture:write", etiqueta: "Enviar capturas" },
+  { valor: "capture:write", etiqueta: "Enviar anotaciones" },
 ] as const;
 
 const CAMPO =

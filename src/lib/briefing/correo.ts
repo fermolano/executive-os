@@ -98,7 +98,7 @@ export function renderBriefingCorreo(
   const n = b.capturas_por_aprobar;
   const capturas: Fila[] =
     n > 0
-      ? [{ html: alerta(`${n} ${n === 1 ? "captura espera" : "capturas esperan"} aprobación en la bandeja.`, WARN) }]
+      ? [{ html: alerta(`${n} ${n === 1 ? "anotación espera" : "anotaciones esperan"} aprobación en la bandeja.`, WARN) }]
       : [];
 
   const html = `<!doctype html>
@@ -112,7 +112,7 @@ ${seccion("2. Asuntos delegados en alerta y check-ins hoy", delegados)}
 ${seccion("3. Cumpleaños (hoy y próximos días)", cumples)}
 ${seccion("4. Recordatorios de personas", recordatorios)}
 ${seccion("5. Preguntas críticas abiertas", preguntas)}
-${seccion("6. Capturas por aprobar", capturas)}
+${seccion("6. Anotaciones por aprobar", capturas)}
 </div></body></html>`;
 
   return { asunto, html, texto };

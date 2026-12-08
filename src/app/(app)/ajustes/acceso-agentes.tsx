@@ -29,7 +29,7 @@ export function InterruptorAgentes({ activo: inicial }: { activo: boolean }) {
         </p>
         <p className="text-[13px] text-ink-secondary">
           {activo
-            ? "Instinct puede leer el briefing y enviar capturas."
+            ? "Instinct puede leer el briefing y enviar anotaciones."
             : "Todas las solicitudes de agentes se rechazan con 503."}
         </p>
       </div>

@@ -69,7 +69,7 @@ export function BottomNav({ contadores }: { contadores: Contadores }) {
         <span className="flex size-10 items-center justify-center rounded-full bg-brand text-white">
           <Plus size={20} strokeWidth={1.75} aria-hidden />
         </span>
-        Capturar
+        Anotar
       </button>
       {renderItem(personas)}
       <Drawer.Root open={abierto} onOpenChange={setAbierto}>

@@ -46,7 +46,7 @@ export function CajaCaptura() {
   function enviar() {
     const limpio = texto.trim();
     if (!limpio) {
-      setError("Escribe algo para capturar.");
+      setError("Escribe algo para anotar.");
       return;
     }
     setError("");
@@ -57,7 +57,7 @@ export function CajaCaptura() {
         toast.error(r.error);
         return;
       }
-      toast.success("Captura guardada. La estoy analizando.");
+      toast.success("Anotación guardada. La estoy analizando.");
       setTexto("");
       dialogo.current?.close();
       router.push("/bandeja");
@@ -82,7 +82,7 @@ export function CajaCaptura() {
         className="flex h-full flex-col gap-3 p-5 md:h-auto"
       >
         <h2 id="titulo-captura" className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
-          Capturar
+          Anotar
         </h2>
         <p className="text-[13px] text-ink-secondary">
           Dicta o escribe todo junto: personas, pendientes, fechas. Revisarás la propuesta antes de que se guarde algo.
@@ -126,7 +126,7 @@ export function CajaCaptura() {
             Cancelar
           </button>
           <button type="submit" disabled={pendiente} className={cn(BOTON_MARCA, "h-11 md:h-9")}>
-            {pendiente ? "Guardando…" : "Capturar"}
+            {pendiente ? "Guardando…" : "Anotar"}
           </button>
         </div>
       </form>

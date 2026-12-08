@@ -11,14 +11,14 @@ export function BloqueBandeja({ pendientes }: { pendientes: number }) {
       {pendientes > 0 ? (
         <div className="mt-2 flex items-center justify-between gap-3">
           <p className="text-sm text-ink-primary">
-            Tienes <span data-num className="font-semibold">{pendientes}</span> {pendientes === 1 ? "captura por aprobar" : "capturas por aprobar"}
+            Tienes <span data-num className="font-semibold">{pendientes}</span> {pendientes === 1 ? "anotación por aprobar" : "anotaciones por aprobar"}
           </p>
           <Link href="/bandeja" className={cn("shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-brand hover:bg-brand-soft", FOCO)}>
             Revisar →
           </Link>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-ink-secondary">No hay capturas por revisar. Estás al día.</p>
+        <p className="mt-2 text-sm text-ink-secondary">No hay anotaciones por revisar. Estás al día.</p>
       )}
     </section>
   );

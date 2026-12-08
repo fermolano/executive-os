@@ -66,7 +66,7 @@ export function DetalleCaptura({ captura, personas, registros, onTerminar }: Pro
         toast.error(r.error);
         return;
       }
-      toast.success("Captura descartada. No se guardó nada.");
+      toast.success("Anotación descartada. No se guardó nada.");
       onTerminar();
     });
   }

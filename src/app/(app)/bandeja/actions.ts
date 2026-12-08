@@ -51,7 +51,7 @@ export async function crearCapturaAccion(texto: string): Promise<{ ok: true; id:
   const sesion = await verificarAal2();
   if (!sesion.ok) return { ok: false, error: NO_AUTORIZADO };
   const limpio = typeof texto === "string" ? texto.trim() : "";
-  if (limpio.length < 1) return { ok: false, error: "Escribe algo para capturar." };
+  if (limpio.length < 1) return { ok: false, error: "Escribe algo para anotar." };
   if (limpio.length > MAX_CAPTURA) return { ok: false, error: `Máximo ${MAX_CAPTURA} caracteres.` };
   try {
     const db = await crearClienteServidor();
@@ -60,7 +60,7 @@ export async function crearCapturaAccion(texto: string): Promise<{ ok: true; id:
     refrescar();
     return { ok: true, id };
   } catch {
-    return { ok: false, error: "No se pudo guardar la captura. Inténtalo de nuevo." };
+    return { ok: false, error: "No se pudo guardar la anotación. Inténtalo de nuevo." };
   }
 }
 
@@ -78,7 +78,7 @@ export async function reintentarCapturaAccion(id: string): Promise<Resultado> {
       .eq("estado", "error")
       .select("id");
     if (error) throw new Error(error.code);
-    if (!data?.length) return { ok: false, error: "Esa captura ya no está en error." };
+    if (!data?.length) return { ok: false, error: "Esa anotación ya no está en error." };
     programarProcesamiento(db, id, sesion.user.id);
   } catch {
     return { ok: false, error: GENERICO };
@@ -100,7 +100,7 @@ export async function descartarCapturaAccion(id: string): Promise<Resultado> {
       .eq("estado", "pendiente_aprobacion")
       .select("id");
     if (error) throw new Error(error.code);
-    if (!data?.length) return { ok: false, error: "Esa captura ya no está pendiente." };
+    if (!data?.length) return { ok: false, error: "Esa anotación ya no está pendiente." };
   } catch {
     return { ok: false, error: GENERICO };
   }
@@ -119,9 +119,9 @@ type RpcAplicar = {
 
 function mensajeAplicar(e: { code?: string; message?: string }): string {
   const m = e.message ?? "";
-  if (/ya fue aplicada/.test(m)) return "Esta captura ya fue aplicada.";
-  if (/no está pendiente/.test(m)) return "Esta captura ya no está pendiente de aprobación.";
-  if (/no existe/.test(m)) return "Esa captura ya no existe.";
+  if (/ya fue aplicada/.test(m)) return "Esta anotación ya fue aplicada.";
+  if (/no está pendiente/.test(m)) return "Esta anotación ya no está pendiente de aprobación.";
+  if (/no existe/.test(m)) return "Esa anotación ya no existe.";
   if (/ciclo/.test(m)) return "El cambio de jefe crearía un ciclo en el organigrama. Ajusta la acción o quítala.";
   if (e.code === "23514" || e.code === "23502" || e.code === "22023") {
     return "Alguna acción tiene datos que no se pueden guardar (por ejemplo, un campo vacío o una fecha inválida). Revisa las tarjetas.";
@@ -144,10 +144,10 @@ export async function aprobarCapturaAccion(id: string, acciones: unknown): Promi
       .eq("id", id)
       .maybeSingle();
     if (eLectura) throw new Error(eLectura.code);
-    if (!captura) return { ok: false, error: "Esa captura ya no existe." };
-    if (captura.estado === "aplicada") return { ok: false, error: "Esta captura ya fue aplicada." };
+    if (!captura) return { ok: false, error: "Esa anotación ya no existe." };
+    if (captura.estado === "aplicada") return { ok: false, error: "Esta anotación ya fue aplicada." };
     if (captura.estado !== "pendiente_aprobacion") {
-      return { ok: false, error: "Esta captura ya no está pendiente de aprobación." };
+      return { ok: false, error: "Esta anotación ya no está pendiente de aprobación." };
     }
     const v = validarAccionesAprobacion(acciones, captura.propuesta_json);
     if (!v.ok) {

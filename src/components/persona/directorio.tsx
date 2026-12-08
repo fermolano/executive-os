@@ -97,7 +97,7 @@ export function Directorio({ personas }: { personas: PersonaDirectorio[] }) {
       {visibles.length === 0 ? (
         <p className="mt-6 max-w-md text-sm text-ink-secondary">
           {personas.length === 0
-            ? "Aún no hay personas. Importa el organigrama en CSV o captura la primera dictando."
+            ? "Aún no hay personas. Importa el organigrama en CSV o anota la primera dictando."
             : buscando
               ? "Nadie coincide con esa búsqueda. Prueba con otro nombre o un rasgo distinto."
               : "Nadie coincide con esos filtros. Quita alguno para ver más personas."}

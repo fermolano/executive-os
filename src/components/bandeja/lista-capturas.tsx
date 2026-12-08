@@ -58,8 +58,8 @@ export function ListaCapturas({
     return (
       <div className="flex flex-col items-start gap-2 py-8 text-ink-secondary">
         <Inbox size={20} strokeWidth={1.75} aria-hidden />
-        <p className="text-sm">No hay capturas por revisar. Estás al día.</p>
-        <p className="text-[13px]">Pulsa C para capturar lo siguiente.</p>
+        <p className="text-sm">No hay anotaciones por revisar. Estás al día.</p>
+        <p className="text-[13px]">Pulsa C para anotar lo siguiente.</p>
       </div>
     );
   }
@@ -77,7 +77,7 @@ export function ListaCapturas({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-      <ul aria-label="Capturas por revisar" className="flex flex-col divide-y divide-border-subtle">
+      <ul aria-label="Anotaciones por revisar" className="flex flex-col divide-y divide-border-subtle">
         {capturas.map((c) => {
           const activa = actual?.id === c.id && escritorio;
           return (
@@ -120,14 +120,14 @@ export function ListaCapturas({
         })}
       </ul>
       {escritorio ? (
-        <section aria-label="Revisión de la captura" className="min-w-0">
+        <section aria-label="Revisión de la anotación" className="min-w-0">
           {detalle}
         </section>
       ) : (
         <Hoja
           abierto={seleccion !== null && actual !== null}
           onCambio={(a) => !a && setSeleccion(null)}
-          titulo="Revisar captura"
+          titulo="Revisar anotación"
           descripcion={actual ? `${actual.canal} · ${cuando(actual.creada, zona)}` : ""}
         >
           {detalle}

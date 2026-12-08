@@ -51,7 +51,7 @@ export function PendientesVista({
       {visibles.length === 0 ? (
         <p className="text-sm text-ink-secondary">
           {pendientes.length === 0
-            ? "No tienes pendientes. Captura uno dictando o desde la Bandeja."
+            ? "No tienes pendientes. Anota uno dictando o desde la Bandeja."
             : "Nada vencido ni crítico. Desmarca “Solo foco crítico” para ver el resto."}
         </p>
       ) : (

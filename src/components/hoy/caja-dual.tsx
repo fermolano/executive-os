@@ -26,7 +26,7 @@ export function CajaDual() {
   function enviar() {
     const limpio = texto.trim();
     if (!limpio) {
-      setError(modo === "capturar" ? "Escribe algo para capturar." : "Escribe una pregunta.");
+      setError(modo === "capturar" ? "Escribe algo para anotar." : "Escribe una pregunta.");
       return;
     }
     setError("");
@@ -38,7 +38,7 @@ export function CajaDual() {
           toast.error(r.error);
           return;
         }
-        toast.success("Captura guardada. La estoy analizando.");
+        toast.success("Anotación guardada. La estoy analizando.");
         setTexto("");
         router.push("/bandeja");
         return;
@@ -64,7 +64,7 @@ export function CajaDual() {
   }
 
   return (
-    <section aria-label="Capturar o preguntar" className="flex flex-col gap-3">
+    <section aria-label="Anotar o preguntar" className="flex flex-col gap-3">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -80,7 +80,7 @@ export function CajaDual() {
             onClick={() => cambiar("capturar")}
             className={cn(MODO_BASE, modo === "capturar" ? "bg-bg-surface text-ink-primary shadow-sm" : "text-ink-secondary hover:text-ink-primary", FOCO)}
           >
-            Capturar
+            Anotar
           </button>
           <button
             type="button"
@@ -93,7 +93,7 @@ export function CajaDual() {
           </button>
         </div>
         <label className="sr-only" htmlFor="eos-dual-input">
-          {modo === "capturar" ? "Captura" : "Pregunta"}
+          {modo === "capturar" ? "Anotación" : "Pregunta"}
         </label>
         <textarea
           id="eos-dual-input"
@@ -120,7 +120,7 @@ export function CajaDual() {
               </button>
             )}
             <button type="submit" id="eos-dual-submit" disabled={pendiente} className={cn(BOTON_MARCA, "h-11 md:h-9")}>
-              {pendiente ? (modo === "capturar" ? "Guardando…" : "Buscando…") : modo === "capturar" ? "Capturar" : "Preguntar"}
+              {pendiente ? (modo === "capturar" ? "Guardando…" : "Buscando…") : modo === "capturar" ? "Anotar" : "Preguntar"}
             </button>
           </div>
         </div>

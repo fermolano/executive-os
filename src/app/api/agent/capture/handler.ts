@@ -86,7 +86,7 @@ export function crearHandlerCaptura(deps: DepsCaptura) {
       } catch {
         // Sin detalle del error: podría arrastrar el texto de la captura.
         await registrar(500, "error", tamano);
-        return respuestaError500("Error interno al guardar la captura. Intenta de nuevo.");
+        return respuestaError500("Error interno al guardar la anotación. Intenta de nuevo.");
       }
     } catch {
       // Fallo del repo o del registro: mensaje fijo, sin detalle; el log se intenta una vez.

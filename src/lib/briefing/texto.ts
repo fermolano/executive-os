@@ -84,7 +84,7 @@ export function renderBriefingTexto(
 
   const capturas =
     b.capturas_por_aprobar > 0
-      ? [`${b.capturas_por_aprobar} ${b.capturas_por_aprobar === 1 ? "captura espera" : "capturas esperan"} aprobación en la bandeja.`]
+      ? [`${b.capturas_por_aprobar} ${b.capturas_por_aprobar === 1 ? "anotación espera" : "anotaciones esperan"} aprobación en la bandeja.`]
       : [];
 
   return [
@@ -102,7 +102,7 @@ export function renderBriefingTexto(
     "",
     seccion("## 5. PREGUNTAS CRITICAS ABIERTAS", preguntas),
     "",
-    seccion("## 6. CAPTURAS POR APROBAR", capturas),
+    seccion("## 6. ANOTACIONES POR APROBAR", capturas),
     "",
   ].join("\n");
 }

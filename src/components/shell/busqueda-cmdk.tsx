@@ -100,7 +100,7 @@ export function BusquedaCmdk() {
       <Command.List className="max-h-[60vh] overflow-y-auto p-2">
         <Command.Group heading="Acciones" className={GRUPO}>
           <Command.Item
-            value="capturar"
+            value="anotar capturar"
             onSelect={() => {
               cerrar();
               // Espera a que el diálogo de búsqueda se cierre para no pelear por el foco.
@@ -108,7 +108,7 @@ export function BusquedaCmdk() {
             }}
             className={ITEM}
           >
-            <Plus size={16} strokeWidth={1.75} aria-hidden /> Capturar
+            <Plus size={16} strokeWidth={1.75} aria-hidden /> Anotar
           </Command.Item>
         </Command.Group>
         {texto.trim() && !cargando && !hayResultados && (
