@@ -85,7 +85,7 @@ export default async function PaginaAjustes() {
               </thead>
               <tbody>
                 {(tokens.data ?? []).length === 0 && (
-                  <tr><td colSpan={5} className={`${TD} text-ink-secondary`}>Aún no hay tokens.</td></tr>
+                  <tr><td colSpan={5} className={`${TD} text-ink-secondary`}>Sin tokens.</td></tr>
                 )}
                 {(tokens.data ?? []).map((t) => (
                   <tr key={t.id} className="border-t border-border-subtle">
@@ -123,7 +123,7 @@ export default async function PaginaAjustes() {
           Registro de accesos
         </h2>
         <p className="mt-1 text-[13px] text-ink-secondary">
-          Últimos 100. Solo metadatos: nunca el contenido de capturas ni del briefing.
+          Últimos 100. Solo metadatos: nunca el contenido de anotaciones ni del briefing.
         </p>
         {log.error ? (
           <p role="alert" className="mt-4 text-sm text-status-danger">No se pudo cargar el registro.</p>

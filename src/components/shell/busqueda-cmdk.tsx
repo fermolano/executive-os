@@ -89,7 +89,7 @@ export function BusquedaCmdk() {
       shouldFilter={false}
       label="Buscar"
       overlayClassName="fixed inset-0 z-50 bg-black/40"
-      contentClassName="fixed left-1/2 top-[15vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl bg-bg-surface shadow-[0_4px_12px_rgba(15,23,42,0.08)]"
+      contentClassName="fixed left-1/2 top-[15vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg bg-bg-surface shadow-[0_4px_12px_rgba(15,23,42,0.08)]"
     >
       <Command.Input
         value={texto}

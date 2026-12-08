@@ -71,7 +71,7 @@ export function CajaCaptura() {
       onClick={(e) => e.target === dialogo.current && dialogo.current?.close()}
       className={cn(
         "m-0 h-dvh max-h-none w-full max-w-none bg-bg-surface p-0 backdrop:bg-black/40",
-        "md:m-auto md:h-auto md:max-w-xl md:rounded-xl md:shadow-[0_4px_12px_rgba(15,23,42,0.08)]",
+        "md:m-auto md:h-auto md:max-w-xl md:rounded-lg md:shadow-[0_4px_12px_rgba(15,23,42,0.08)]",
       )}
     >
       <form
