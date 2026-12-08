@@ -4,11 +4,15 @@ import type { LlmProvider } from "./proveedor";
 import { PropuestaSchema } from "./esquemas";
 
 export const MODELO_POR_DEFECTO = "claude-sonnet-5-5";
+// Presupuesto total < 50 s (la ruta tiene maxDuration 60): timeout x (reintentos + 1) = 44 s.
+export const TIMEOUT_MS = 22_000;
+export const MAX_REINTENTOS = 1;
+export const PRESUPUESTO_MAX_MS = 50_000;
 const MAX_TOKENS = 8000; // 20 acciones caben de sobra; acota también el pensamiento adaptativo.
 
 // ANTHROPIC_API_KEY y ANTHROPIC_MODEL se leen aquí, no al importar: el build pasa sin ellas.
 export function crearProveedorAnthropic(): LlmProvider {
-  const client = new Anthropic({ timeout: 45_000 });
+  const client = new Anthropic({ timeout: TIMEOUT_MS, maxRetries: MAX_REINTENTOS });
   const modelo = process.env.ANTHROPIC_MODEL || MODELO_POR_DEFECTO;
   return {
     async clasificarCaptura({ system, user }) {

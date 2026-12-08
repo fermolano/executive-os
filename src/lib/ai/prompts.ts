@@ -29,9 +29,10 @@ Fechas: ISO YYYY-MM-DD, calculadas desde la fecha de hoy que se te da. "mañana"
 
 Una frase puede contener varias intenciones: genera una acción por cada una. No dupliques. Máximo 20 acciones. "resumen" es una frase breve en español de lo que entendiste. Responde solo con el JSON pedido.`;
 
-// El texto del usuario no puede cerrar ni reabrir la etiqueta.
+// El texto del usuario no puede formar etiquetas: se neutralizan < y > (‹ ›), lo que además
+// impide que una etiqueta se reensamble tras quitar otra (<cap</captura>tura>).
 function neutralizarEtiquetas(texto: string): string {
-  return texto.replace(/<\s*\/?\s*captura\s*>/gi, "");
+  return texto.replace(/</g, "‹").replace(/>/g, "›");
 }
 
 function linea(...partes: (string | false | null | undefined)[]): string {

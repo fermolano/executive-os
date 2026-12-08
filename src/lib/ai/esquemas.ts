@@ -135,8 +135,11 @@ export function validarPropuesta(
     if (ref && "id" in ref && !ctx.personaIds.has(ref.id)) motivo = "persona inexistente";
     else if (ref && "nueva_ref" in ref && !nuevas.has(ref.nueva_ref)) motivo = "persona nueva no declarada";
     else if (ref && "ambigua" in ref) {
-      // Los candidatos ambiguos inexistentes se quitan; el resto queda para que el usuario elija.
-      ref.ambigua = ref.ambigua.filter((id) => ctx.personaIds.has(id));
+      // Se quitan los candidatos inexistentes; con 0 se descarta y con 1 deja de ser ambigua.
+      const validos = ref.ambigua.filter((id) => ctx.personaIds.has(id));
+      if (validos.length === 0) motivo = "sin candidatos válidos";
+      else if (validos.length === 1) (a as { persona: PersonaRef | null }).persona = { id: validos[0] };
+      else ref.ambigua = validos;
     }
     if (motivo) descartadas.push({ tipo: a.tipo, motivo });
     else acciones.push(a);

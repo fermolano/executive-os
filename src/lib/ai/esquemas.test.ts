@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validarPropuesta } from "./esquemas";
 
-const ctx = { personaIds: new Set(["p-1", "p-2"]) };
+const ctx = { personaIds: new Set(["p-1", "p-2", "a", "b"]) };
 
 function pendiente(persona: unknown, extra: Record<string, unknown> = {}) {
   return {
@@ -37,10 +37,31 @@ describe("validarPropuesta", () => {
     }
   });
 
-  it("conserva la persona ambigua", () => {
+  it("conserva la persona ambigua con 2 o más candidatos", () => {
     const r = validarPropuesta(propuesta(pendiente({ ambigua: ["a", "b"] })), ctx);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.propuesta.acciones).toHaveLength(1);
+    if (r.ok) {
+      expect(r.propuesta.acciones).toHaveLength(1);
+      expect((r.propuesta.acciones[0] as { persona: unknown }).persona).toEqual({ ambigua: ["a", "b"] });
+    }
+  });
+
+  it("descarta la ambigua sin candidatos válidos", () => {
+    const r = validarPropuesta(propuesta(pendiente({ ambigua: ["x", "y"] })), ctx);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.propuesta.acciones).toHaveLength(0);
+      expect(r.propuesta.descartadas).toHaveLength(1);
+    }
+  });
+
+  it("convierte la ambigua con un solo candidato válido en { id }", () => {
+    const r = validarPropuesta(propuesta(pendiente({ ambigua: ["a", "x"] })), ctx);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.propuesta.acciones).toHaveLength(1);
+      expect((r.propuesta.acciones[0] as { persona: unknown }).persona).toEqual({ id: "a" });
+    }
   });
 
   it("descarta una referencia nueva_ref que no declara ninguna persona_nueva", () => {
