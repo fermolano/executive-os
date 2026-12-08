@@ -6,6 +6,7 @@ import {
   TIMEOUT_MS,
   crearProveedorGemini,
   mapearRespuesta,
+  sanearModelo,
   simplificarEsquema,
   type GeminiClient,
 } from "./gemini";
@@ -14,6 +15,16 @@ describe("presupuesto de tiempo de Gemini", () => {
   it("timeout x (reintentos + 1) queda bajo el presupuesto (maxDuration de la ruta es 60 s)", () => {
     expect(TIMEOUT_MS * (MAX_REINTENTOS + 1)).toBeLessThan(PRESUPUESTO_MAX_MS);
     expect(PRESUPUESTO_MAX_MS).toBeLessThan(60_000);
+  });
+});
+
+describe("sanearModelo", () => {
+  it("quita espacios, comillas y el prefijo models/", () => {
+    expect(sanearModelo("  gemini-3.5-flash-lite  ", "x")).toBe("gemini-3.5-flash-lite");
+    expect(sanearModelo('"gemini-3.5-flash-lite"', "x")).toBe("gemini-3.5-flash-lite");
+    expect(sanearModelo("models/gemini-3.5-flash-lite", "x")).toBe("gemini-3.5-flash-lite");
+    expect(sanearModelo(undefined, "x")).toBe("x");
+    expect(sanearModelo("   ", "x")).toBe("x");
   });
 });
 

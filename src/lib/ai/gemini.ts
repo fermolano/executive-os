@@ -4,6 +4,12 @@ import type { LlmProvider } from "./proveedor";
 import { ConsultaSchema, PropuestaSchema } from "./esquemas";
 
 export const MODELO_GEMINI_POR_DEFECTO = "gemini-4-hydrogen";
+
+// El valor puede venir pegado con espacios, comillas o el prefijo models/; la API lo rechaza como formato inválido.
+export function sanearModelo(valor: string | undefined, porDefecto: string): string {
+  const limpio = (valor ?? "").trim().replace(/^["']+|["']+$/g, "").replace(/^models\//, "").trim();
+  return limpio || porDefecto;
+}
 // Mismo presupuesto que anthropic.ts: timeout x (reintentos + 1) = 44 s < 50 s (maxDuration de la ruta = 60).
 export const TIMEOUT_MS = 22_000;
 export const MAX_REINTENTOS = 1;
@@ -98,7 +104,7 @@ export function crearProveedorGemini(deps: { client?: GeminiClient } = {}): LlmP
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: 1 } },
     }) as unknown as GeminiClient);
-  const modelo = process.env.GEMINI_MODEL || MODELO_GEMINI_POR_DEFECTO;
+  const modelo = sanearModelo(process.env.GEMINI_MODEL, MODELO_GEMINI_POR_DEFECTO);
   async function llamar(params: GenerateContentParameters): Promise<Respuesta> {
     const inicio = Date.now();
     let sinEsquema = false;
