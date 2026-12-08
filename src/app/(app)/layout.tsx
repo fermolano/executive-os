@@ -2,6 +2,7 @@ import { Toaster } from "sonner";
 import { CajaCaptura } from "@/components/captura/caja-captura";
 import { BusquedaCmdk } from "@/components/shell/busqueda-cmdk";
 import { BottomNav } from "@/components/shell/bottom-nav";
+import { EncabezadoMovil } from "@/components/shell/encabezado-movil";
 import { Sidebar } from "@/components/shell/sidebar";
 import { requerirAal2 } from "@/lib/auth/sesion";
 import { obtenerContadores } from "@/lib/services/contadores";
@@ -19,6 +20,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-1 bg-bg-frame">
       <Sidebar nombre={nombre} contadores={contadores} />
       <main className="min-w-0 flex-1 bg-bg-surface pb-20 lg:rounded-tl-[10px] lg:pb-0">
+        <EncabezadoMovil />
         <div className="mx-auto w-full max-w-[1200px] px-6 py-8 md:px-8">{children}</div>
       </main>
       <BottomNav contadores={contadores} />

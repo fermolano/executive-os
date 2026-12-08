@@ -113,7 +113,7 @@ export function BusquedaCmdk() {
         </Command.Group>
         {texto.trim() && !cargando && !hayResultados && (
           <p className="px-3 py-4 text-sm text-ink-secondary">
-            {fallo ? "No se pudo buscar. Inténtalo de nuevo." : "Sin resultados. Prueba con otro nombre o palabra."}
+            {fallo ? "No se pudo buscar. Inténtalo de nuevo." : "Sin resultados."}
           </p>
         )}
         {res.personas.length > 0 && (
