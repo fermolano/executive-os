@@ -7,7 +7,8 @@ export type DecisionAcceso =
   | "mfa-enrolar"
   | "hoy";
 
-const PREFIJOS_PUBLICOS = ["/login", "/api/agent", "/api/cron"];
+// El manifest PWA lo pide el navegador sin credenciales.
+const PREFIJOS_PUBLICOS = ["/login", "/api/agent", "/api/cron", "/manifest.webmanifest"];
 
 function coincide(path: string, prefijo: string): boolean {
   return path === prefijo || path.startsWith(`${prefijo}/`);
@@ -19,7 +20,11 @@ export function esRutaPublica(path: string): boolean {
 
 export function decidirAcceso(path: string, sesion: SesionAcceso): DecisionAcceso {
   // Las rutas de API públicas se autentican con su propio secreto.
-  if (coincide(path, "/api/agent") || coincide(path, "/api/cron")) {
+  if (
+    coincide(path, "/api/agent") ||
+    coincide(path, "/api/cron") ||
+    coincide(path, "/manifest.webmanifest")
+  ) {
     return "permitir";
   }
   if (coincide(path, "/login")) {

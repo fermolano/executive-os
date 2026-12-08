@@ -7,6 +7,7 @@ describe("esRutaPublica", () => {
     expect(esRutaPublica("/login/mfa")).toBe(true);
     expect(esRutaPublica("/api/agent/capture")).toBe(true);
     expect(esRutaPublica("/api/cron/briefing-email")).toBe(true);
+    expect(esRutaPublica("/manifest.webmanifest")).toBe(true);
   });
   it("protege el resto", () => {
     expect(esRutaPublica("/hoy")).toBe(false);
