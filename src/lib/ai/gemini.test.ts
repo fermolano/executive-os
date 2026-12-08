@@ -74,6 +74,13 @@ describe("crearProveedorGemini", () => {
     await expect(p).rejects.not.toThrow(/SECRETO/);
     expect(c.total()).toBe(1);
   });
+  it("el error expone el código HTTP como propiedad status", async () => {
+    const c = cliente([new ApiError({ message: "x", status: 429 }), new ApiError({ message: "x", status: 429 })]);
+    const err = await crearProveedorGemini({ client: c.client })
+      .clasificarCaptura(entrada)
+      .catch((e: unknown) => e);
+    expect((err as { status?: unknown }).status).toBe(429);
+  });
   it("resolverConsulta devuelve solo raw, con esquema de consulta y sin reintentar max_tokens", async () => {
     const c = cliente([{ text: '{"intencion":"buscar_persona","persona_texto":"x"}' }]);
     const r = await crearProveedorGemini({ client: c.client }).resolverConsulta(entrada);
