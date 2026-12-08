@@ -1,4 +1,25 @@
-export type Permiso = "capture:write" | "briefing:read";
+export type Permiso =
+  | "briefing:read"
+  | "capture:write"
+  | "consulta:read"
+  | "personas:read"
+  | "modulos:read"
+  | "pendientes:write"
+  | "delegados:write"
+  | "preguntas:write"
+  | "recordatorios:write";
+
+export const ALCANCES: Permiso[] = [
+  "briefing:read",
+  "capture:write",
+  "consulta:read",
+  "personas:read",
+  "modulos:read",
+  "pendientes:write",
+  "delegados:write",
+  "preguntas:write",
+  "recordatorios:write",
+];
 
 export type ResultadoAcceso =
   | "ok"
@@ -13,7 +34,7 @@ export type ResultadoAcceso =
 export type TokenRow = {
   id: string;
   user_id: string;
-  permiso: Permiso;
+  alcances: Permiso[];
   revocado_at: string | null;
 };
 

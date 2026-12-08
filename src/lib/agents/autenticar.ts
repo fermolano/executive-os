@@ -74,7 +74,7 @@ export async function autenticarAgente(
   if (fila.revocado_at) {
     return fallar(401, "token_revocado", "Este token fue revocado. No se entregó información.", quien);
   }
-  if (fila.permiso !== permiso) {
+  if (!fila.alcances.includes(permiso)) {
     return fallar(403, "permiso_insuficiente", "Este token no tiene permiso para este recurso.", quien);
   }
   if (!(await repo.agentesActivos(fila.user_id))) {

@@ -18,9 +18,9 @@ const briefing: Briefing = {
 
 describe("GET /api/agent/briefing", () => {
   it("devuelve text/plain con el briefing y registra sin contenido", async () => {
-    const { token } = generarToken("briefing:read");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "t", user_id: "u1", permiso: "briefing:read", revocado_at: null },
+      token: { id: "t", user_id: "u1", alcances: ["briefing:read"], revocado_at: null },
     });
     const pedidos: string[] = [];
     const handler = crearHandlerBriefing({
@@ -44,9 +44,9 @@ describe("GET /api/agent/briefing", () => {
   });
 
   it("token revocado: 401 en texto plano", async () => {
-    const { token } = generarToken("briefing:read");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "t", user_id: "u1", permiso: "briefing:read", revocado_at: "2026-12-01T00:00:00Z" },
+      token: { id: "t", user_id: "u1", alcances: ["briefing:read"], revocado_at: "2026-12-01T00:00:00Z" },
     });
     const handler = crearHandlerBriefing({
       repo: fake.repo,
@@ -63,9 +63,9 @@ describe("GET /api/agent/briefing", () => {
   });
 
   it("un token de captura no sirve (403)", async () => {
-    const { token } = generarToken("capture:write");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "t", user_id: "u1", permiso: "capture:write", revocado_at: null },
+      token: { id: "t", user_id: "u1", alcances: ["capture:write"], revocado_at: null },
     });
     const handler = crearHandlerBriefing({ repo: fake.repo, obtener: async () => ({ briefing, incluirDetallePersonal: false }) });
     const res = await handler(
@@ -75,9 +75,9 @@ describe("GET /api/agent/briefing", () => {
   });
 
   it("error interno: 500 en texto, registrado como error", async () => {
-    const { token } = generarToken("briefing:read");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "t", user_id: "u1", permiso: "briefing:read", revocado_at: null },
+      token: { id: "t", user_id: "u1", alcances: ["briefing:read"], revocado_at: null },
     });
     const handler = crearHandlerBriefing({
       repo: fake.repo,
@@ -94,7 +94,7 @@ describe("GET /api/agent/briefing", () => {
   });
 
   it("si el repo falla: 500 text/plain sin detalle y se registra 'error'", async () => {
-    const { token } = generarToken("briefing:read");
+    const { token } = generarToken();
     const fake = crearRepoFalso();
     fake.repo.buscarTokenPorHash = async () => {
       throw new Error("detalle-interno");
@@ -111,9 +111,9 @@ describe("GET /api/agent/briefing", () => {
   });
 
   it("429 lleva Retry-After: 60", async () => {
-    const { token } = generarToken("briefing:read");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "t", user_id: "u1", permiso: "briefing:read", revocado_at: null },
+      token: { id: "t", user_id: "u1", alcances: ["briefing:read"], revocado_at: null },
       accesosRecientes: 30,
     });
     const handler = crearHandlerBriefing({ repo: fake.repo, obtener: async () => ({ briefing, incluirDetallePersonal: false }) });

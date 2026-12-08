@@ -6,9 +6,9 @@ import { crearHandlerCaptura } from "./handler";
 const SECRETO = "TEXTO-SECRETO-DE-LA-CAPTURA";
 
 function montar() {
-  const { token } = generarToken("capture:write");
+  const { token } = generarToken();
   const fake = crearRepoFalso({
-    token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+    token: { id: "tok-1", user_id: "user-1", alcances: ["capture:write"], revocado_at: null },
   });
   const creadas: { userId: string; texto: string }[] = [];
   const handler = crearHandlerCaptura({
@@ -72,9 +72,9 @@ describe("POST /api/agent/capture", () => {
   });
 
   it("content-length declarado enorme: 413 y tamano_cuerpo null (fuera de rango)", async () => {
-    const { token } = generarToken("capture:write");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+      token: { id: "tok-1", user_id: "user-1", alcances: ["capture:write"], revocado_at: null },
     });
     const handler = crearHandlerCaptura({ repo: fake.repo, crearCaptura: async () => ({ id: "x" }) });
     const res = await handler(
@@ -90,9 +90,9 @@ describe("POST /api/agent/capture", () => {
   });
 
   it("429 lleva Retry-After: 60", async () => {
-    const { token } = generarToken("capture:write");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+      token: { id: "tok-1", user_id: "user-1", alcances: ["capture:write"], revocado_at: null },
       accesosRecientes: 30,
     });
     const handler = crearHandlerCaptura({ repo: fake.repo, crearCaptura: async () => ({ id: "x" }) });
@@ -108,7 +108,7 @@ describe("POST /api/agent/capture", () => {
   });
 
   it("si el repo falla: 500 text/plain sin detalle y se intenta registrar 'error'", async () => {
-    const { token } = generarToken("capture:write");
+    const { token } = generarToken();
     const fake = crearRepoFalso();
     fake.repo.buscarTokenPorHash = async () => {
       throw new Error("detalle-interno-de-la-base");
@@ -150,9 +150,9 @@ describe("POST /api/agent/capture", () => {
   });
 
   it("lee deps.repo una sola vez por solicitud", async () => {
-    const { token } = generarToken("capture:write");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+      token: { id: "tok-1", user_id: "user-1", alcances: ["capture:write"], revocado_at: null },
     });
     let lecturas = 0;
     const handler = crearHandlerCaptura({
@@ -224,9 +224,9 @@ describe("POST /api/agent/capture", () => {
   });
 
   it("falla al crear: 500 error, sin filtrar el texto", async () => {
-    const { token } = generarToken("capture:write");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+      token: { id: "tok-1", user_id: "user-1", alcances: ["capture:write"], revocado_at: null },
     });
     const handler = crearHandlerCaptura({
       repo: fake.repo,
@@ -251,9 +251,9 @@ describe("POST /api/agent/capture", () => {
 
 describe("encolarProceso", () => {
   it("se invoca con el id y el userId del token antes de responder 202", async () => {
-    const { token } = generarToken("capture:write");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+      token: { id: "tok-1", user_id: "user-1", alcances: ["capture:write"], revocado_at: null },
     });
     const encoladas: [string, string][] = [];
     const handler = crearHandlerCaptura({
@@ -273,9 +273,9 @@ describe("encolarProceso", () => {
   });
 
   it("si encolar lanza, igual responde 202", async () => {
-    const { token } = generarToken("capture:write");
+    const { token } = generarToken();
     const fake = crearRepoFalso({
-      token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+      token: { id: "tok-1", user_id: "user-1", alcances: ["capture:write"], revocado_at: null },
     });
     const handler = crearHandlerCaptura({
       repo: fake.repo,

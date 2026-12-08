@@ -92,6 +92,7 @@ export type Database = {
       }
       agent_tokens: {
         Row: {
+          alcances: string[]
           created_at: string
           id: string
           nombre: string
@@ -104,6 +105,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alcances?: string[]
           created_at?: string
           id?: string
           nombre: string
@@ -115,6 +117,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          alcances?: string[]
           created_at?: string
           id?: string
           nombre?: string

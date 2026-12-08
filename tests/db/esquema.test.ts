@@ -598,6 +598,22 @@ describe("esquema SQL de Executive OS (PGlite)", () => {
         ),
       ).rejects.toThrow(/check/);
 
+      // La inserción legada (solo permiso) recibe ese alcance; un alcance fuera del catálogo se rechaza.
+      const [legado] = await comoUsuario<{ alcances: string[] }>(
+        db,
+        uid,
+        "select alcances from public.agent_tokens where nombre = 'Instinct'",
+      );
+      expect(legado.alcances).toEqual(["capture:write"]);
+      await expect(
+        comoUsuario(
+          db,
+          uid,
+          "insert into public.agent_tokens (user_id, nombre, permiso, alcances, token_hash, prefijo) values ($1, 'x', 'briefing:read', array['admin:all'], repeat('b', 64), 'p')",
+          [uid],
+        ),
+      ).rejects.toThrow(/check/);
+
       await comoServicio(
         db,
         "insert into public.agent_access_log (user_id, ruta, metodo, estado_http, resultado) values ($1, '/api/agent/capture', 'POST', 202, 'ok')",

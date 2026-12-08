@@ -9,11 +9,14 @@ export function crearRepoAgentes(): AgentRepo {
     async buscarTokenPorHash(hash) {
       const { data, error } = await db
         .from("agent_tokens")
-        .select("id, user_id, permiso, revocado_at")
+        .select("id, user_id, permiso, alcances, revocado_at")
         .eq("token_hash", hash)
         .maybeSingle();
       if (error) throw new Error(`agent_tokens: ${error.code}`);
-      return data ? ({ ...data, permiso: data.permiso as Permiso } satisfies TokenRow) : null;
+      // Filas previas a la migración de alcances: su permiso único es su lista.
+      return data
+        ? ({ id: data.id, user_id: data.user_id, alcances: (data.alcances ?? [data.permiso]) as Permiso[], revocado_at: data.revocado_at } satisfies TokenRow)
+        : null;
     },
     async accesosRecientes(tokenId, desde) {
       const { count, error } = await db

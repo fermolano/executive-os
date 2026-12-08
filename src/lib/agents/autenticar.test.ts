@@ -15,9 +15,9 @@ function peticion(token?: string, esquema = "Bearer") {
   });
 }
 
-function tokenFila(permiso: TokenRow["permiso"], extra: Partial<TokenRow> = {}) {
-  const { token } = generarToken(permiso);
-  return { token, fila: { id: "tok-1", user_id: "user-1", permiso, revocado_at: null, ...extra } as TokenRow };
+function tokenFila(permiso: TokenRow["alcances"][number], extra: Partial<TokenRow> = {}) {
+  const { token } = generarToken();
+  return { token, fila: { id: "tok-1", user_id: "user-1", alcances: [permiso], revocado_at: null, ...extra } as TokenRow };
 }
 
 describe("autenticarAgente", () => {
