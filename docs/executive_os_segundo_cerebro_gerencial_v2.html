@@ -1,0 +1,3087 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Executive OS — Segundo Cerebro Gerencial (v2)</title>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.18s ease-out forwards; }
+    @keyframes pulseMic {
+      0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+    }
+    .mic-active { animation: pulseMic 1.2s infinite; }
+    .wa-canvas {
+      background-color: #efeae2;
+      background-image: radial-gradient(#d5cfc4 0.8px, transparent 0.8px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <!-- Contenedor externo adaptable entre Vista PC y Marco Móvil 390px -->
+  <div id="stage" class="min-h-screen w-full transition-all duration-300">
+    <div id="app" class="w-full min-h-screen"></div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * EXECUTIVE OS — SEGUNDO CEREBRO GERENCIAL (v2)
+     * Prototipo interactivo completo: 6 Módulos + Hoy + /briefing-agente (Instinct)
+     * Estado unificado en tiempo real entre Vista PC y Vista Móvil (390px)
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. UTILIDADES DE FECHAS RELATIVAS AL DÍA DE HOY
+    // -------------------------------------------------------------------------
+    const DAYS_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const MONTHS_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+    function offsetDate(days) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function fmtDDMM(d) {
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function fmtShortDate(daysOffset) {
+      const d = offsetDate(daysOffset);
+      const base = `${DAYS_ES[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${MONTHS_ES[d.getMonth()]}`;
+      if (daysOffset === 0) return `Hoy, ${String(d.getDate()).padStart(2, '0')} ${MONTHS_ES[d.getMonth()]}`;
+      if (daysOffset === 1) return `Mañana, ${String(d.getDate()).padStart(2, '0')} ${MONTHS_ES[d.getMonth()]}`;
+      if (daysOffset === -1) return `Ayer (${String(d.getDate()).padStart(2, '0')} ${MONTHS_ES[d.getMonth()]})`;
+      return base;
+    }
+
+    function todayHeaderLabel() {
+      const d = new Date();
+      return `${DAYS_ES[d.getDay()]}, ${d.getDate()} de ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function daysUntilDDMM(ddmm) {
+      if (!ddmm || !ddmm.includes('/')) return 999;
+      const [dd, mm] = ddmm.split('/').map(x => parseInt(x.trim(), 10));
+      if (!dd || !mm) return 999;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let target = new Date(now.getFullYear(), mm - 1, dd);
+      if (target < today) target = new Date(now.getFullYear() + 1, mm - 1, dd);
+      return Math.round((target - today) / 86400000);
+    }
+
+    function bdayBadgeInfo(ddmm) {
+      const days = daysUntilDDMM(ddmm);
+      if (days === 0) return { days, text: `Hoy (${ddmm})`, cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+      if (days === 1) return { days, text: `Mañana (${ddmm})`, cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+      if (days <= 3) return { days, text: `En ${days} días (${ddmm})`, cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+      return { days, text: ddmm || 'Sin fecha', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. DATOS FINANCIEROS DETERMINÍSTICOS (Estados_Financieros_Q3.xlsx)
+    // -------------------------------------------------------------------------
+    const EXCEL_DATA = {
+      fileName: 'Estados_Financieros_Q3.xlsx',
+      unit: 'USD Miles',
+      rows: [
+        { key: 'ingresos', label: 'Ingresos Netos', q3Prev: 15100, q2: 15800, q3: 16800 },
+        { key: 'costos', label: 'Costo de Ventas', q3Prev: 9664, q2: 10270, q3: 11172 },
+        { key: 'margenBruto', label: 'Margen Bruto', q3Prev: 5436, q2: 5530, q3: 5628, isSub: true },
+        { key: 'opex', label: 'Gastos Operativos (OPEX)', q3Prev: 3260, q2: 3440, q3: 3696 },
+        { key: 'ebitda', label: 'EBITDA', q3Prev: 2176, q2: 2090, q3: 1932, isTotal: true }
+      ]
+    };
+
+    function computeFinancials() {
+      const map = {};
+      EXCEL_DATA.rows.forEach(r => {
+        const yoyAbs = r.q3 - r.q3Prev;
+        const yoyPct = (yoyAbs / r.q3Prev) * 100;
+        const qoqAbs = r.q3 - r.q2;
+        const qoqPct = (qoqAbs / r.q2) * 100;
+        map[r.key] = { ...r, yoyAbs, yoyPct, qoqAbs, qoqPct };
+      });
+      const rev = map.ingresos;
+      const eb = map.ebitda;
+      const mb = map.margenBruto;
+      const mEbPrev = (eb.q3Prev / rev.q3Prev) * 100;
+      const mEbQ2 = (eb.q2 / rev.q2) * 100;
+      const mEbQ3 = (eb.q3 / rev.q3) * 100;
+      const mGrossQ3 = (mb.q3 / rev.q3) * 100;
+      return {
+        map,
+        mEbPrev,
+        mEbQ2,
+        mEbQ3,
+        mGrossQ3,
+        bpsYoY: Math.round((mEbQ3 - mEbPrev) * 100),
+        bpsQoQ: Math.round((mEbQ3 - mEbQ2) * 100)
+      };
+    }
+
+    function runNumericQuery(questionText) {
+      const f = computeFinancials();
+      const q = norm(questionText);
+      const rev = f.map.ingresos;
+      const eb = f.map.ebitda;
+      const opex = f.map.opex;
+      const mb = f.map.margenBruto;
+
+      if (q.includes('opex') || q.includes('gasto')) {
+        return {
+          title: 'Análisis de OPEX — Estados_Financieros_Q3.xlsx',
+          body: `El <strong>OPEX en Q3</strong> ascendió a <strong>$${opex.q3.toLocaleString()}K</strong>, un aumento de <strong>+${opex.yoyPct.toFixed(1)}% YoY</strong> (+$${opex.yoyAbs}K vs Q3 año anterior) y <strong>+${opex.qoqPct.toFixed(1)}% vs Q2</strong>. Esto explica gran parte de la presión en el margen EBITDA.`,
+          kpis: [
+            { label: 'OPEX Q3', val: `$${opex.q3.toLocaleString()}K`, tone: 'rose' },
+            { label: 'Variación YoY', val: `+${opex.yoyPct.toFixed(1)}%`, tone: 'rose' },
+            { label: 'Variación QoQ', val: `+${opex.qoqPct.toFixed(1)}%`, tone: 'amber' }
+          ]
+        };
+      }
+      if (q.includes('ingreso') || q.includes('venta') || q.includes('bruto')) {
+        return {
+          title: 'Ingresos y Margen Bruto Q3 — Estados_Financieros_Q3.xlsx',
+          body: `Los <strong>Ingresos Netos Q3</strong> alcanzaron <strong>$${rev.q3.toLocaleString()}K</strong> (<strong>+${rev.yoyPct.toFixed(1)}% YoY</strong> y <strong>+${rev.qoqPct.toFixed(1)}% QoQ</strong>). El <strong>Margen Bruto</strong> fue de <strong>$${mb.q3.toLocaleString()}K (${f.mGrossQ3.toFixed(2)}%)</strong>, cediendo frente al 36.0% del año anterior por sobrecostos de fletes y descuentos.`,
+          kpis: [
+            { label: 'Ingresos Q3', val: `$${rev.q3.toLocaleString()}K`, tone: 'emerald' },
+            { label: 'Crecimiento YoY', val: `+${rev.yoyPct.toFixed(1)}%`, tone: 'emerald' },
+            { label: 'Margen Bruto Q3', val: `${f.mGrossQ3.toFixed(2)}%`, tone: 'amber' }
+          ]
+        };
+      }
+      // Por defecto: Variación EBITDA Q3
+      return {
+        title: 'Cálculo Exacto — Variación del EBITDA en Q3 (Excel)',
+        body: `Según <code>${EXCEL_DATA.fileName}</code>, el <strong>EBITDA Q3</strong> fue de <strong>$${eb.q3.toLocaleString()}K</strong>: una contracción de <strong>${eb.yoyPct.toFixed(1)}% YoY</strong> (${eb.yoyAbs}K USD vs $${eb.q3Prev.toLocaleString()}K en Q3 anterior) y de <strong>${eb.qoqPct.toFixed(1)}% vs Q2</strong> (${eb.qoqAbs}K USD). Aunque los ingresos crecieron <strong>+${rev.yoyPct.toFixed(1)}% YoY</strong>, el <strong>Margen EBITDA</strong> cayó de <strong>${f.mEbPrev.toFixed(2)}% a ${f.mEbQ3.toFixed(2)}%</strong> (<strong>${f.bpsYoY} bps YoY</strong>).`,
+        kpis: [
+          { label: 'EBITDA Q3', val: `$${eb.q3.toLocaleString()}K`, tone: 'indigo' },
+          { label: 'Var. EBITDA YoY', val: `${eb.yoyPct.toFixed(1)}% (${eb.yoyAbs}K)`, tone: 'rose' },
+          { label: 'Margen EBITDA Q3', val: `${f.mEbQ3.toFixed(2)}% (${f.bpsYoY} bps)`, tone: 'amber' }
+        ]
+      };
+    }
+
+    // Datos de importación masiva simulada (5 cumpleaños CSV)
+    const SAMPLE_CSV_ROWS = [
+      { name: 'Sofía Martínez', category: 'Reporte directo', orgArea: 'Dirección Comercial', birthday: fmtDDMM(offsetDate(1)), note: 'Lidera canal retail; fan del café de origen' },
+      { name: 'Diego Herrera', category: 'Junta Directiva', orgArea: 'Miembro Independiente', birthday: fmtDDMM(offsetDate(3)), note: 'Especialista en M&A y expansión LatAm' },
+      { name: 'Valentina Cruz', category: 'Cliente', orgArea: 'Grupo Salud Norte', birthday: fmtDDMM(offsetDate(0)), note: 'Cuenta institucional clave; prefiere llamadas temprano' },
+      { name: 'Mateo Navarro', category: 'Proveedor', orgArea: 'ERP & Cloud LatAm', birthday: fmtDDMM(offsetDate(8)), note: 'Líder técnico migración ERP Fase 2' },
+      { name: 'Paula Jiménez', category: 'Equipo/Soporte', orgArea: 'Asistente Ejecutiva', birthday: fmtDDMM(offsetDate(2)), note: 'Coordina agenda de comité; corre medias maratones' }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. ESTADO INICIAL CONECTADO ENTRE LOS 6 MÓDULOS
+    // -------------------------------------------------------------------------
+    function createInitialState() {
+      return {
+        viewMode: 'desktop',   // 'desktop' | 'mobile'
+        activeTab: 'hoy',      // 'hoy' | 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'briefing'
+        dualMode: 'capturar',  // 'capturar' | 'preguntar'
+        micSimulating: false,
+        askResult: null,
+        ui: {
+          m1Tab: 'docs',       // 'docs' | 'aprendidas' | 'analista'
+          m1QueryRes: null,
+          m1Proposals: [],
+          m1MinutePreview: null,
+          m2Area: 'Todas',
+          m2PersonId: 'Todas',
+          m2Status: 'Abiertas',
+          m4CriticalOnly: false,
+          m4ShowDone: false,
+          m5OwnerId: 'Todos',
+          m6Search: '',
+          m6Category: 'Todas',
+          briefingMobTab: 'whatsapp',
+          modal: null,
+          csvPreview: null
+        },
+
+        // MÓDULO 6: QUIÉN ES QUIÉN (5 personas precargadas solicitadas)
+        people: [
+          {
+            id: 'per-jose',
+            name: 'José Ramírez',
+            aliases: 'Director de Finanzas, CFO, contraloría, presupuesto',
+            category: 'Reporte directo',
+            orgArea: 'Dirección de Finanzas',
+            birthday: fmtDDMM(offsetDate(2)), // En 2 días
+            facts: ['Apasionado del ciclismo de ruta', 'Prefiere revisar cifras con contexto previo antes del comité', 'Su hija mayor estudia ingeniería'],
+            history: [
+              { date: fmtShortDate(-1), note: 'Revisamos cierre preliminar Q3; alertó sobre presión en OPEX y descuentos retail.' },
+              { date: fmtShortDate(-4), note: 'Primer 1-a-1 de aterrizaje: alineamos prioridades de caja y control interno.' }
+            ]
+          },
+          {
+            id: 'per-ana',
+            name: 'Ana Torres',
+            aliases: 'Directora de Operaciones, Supply Chain, bodega, transporte',
+            category: 'Reporte directo',
+            orgArea: 'Dirección de Operaciones',
+            birthday: fmtDDMM(offsetDate(0)), // HOY
+            facts: ['Muy orientada a indicadores OTIF y eficiencia logística', 'Lidera optimización del centro de distribución', 'Entrena tenis los fines de semana'],
+            history: [
+              { date: fmtShortDate(-1), note: 'Presentó diagnóstico de fletes urgentes y cuello de botella en despacho nocturno.' }
+            ]
+          },
+          {
+            id: 'per-maria',
+            name: 'María Gómez',
+            aliases: 'La señora del café, cafetería, tinto, cocina',
+            category: 'Equipo/Soporte',
+            orgArea: 'Servicios Generales / Cafetería',
+            birthday: '18/05',
+            facts: ['Tiene 3 hijos', 'Vive lejos de la clínica', 'Siempre saluda con gran amabilidad en la mañana'],
+            history: [
+              { date: fmtShortDate(-2), note: 'Charlamos en la mañana: me contó que tiene 3 hijos y que vive lejos de la clínica.' }
+            ]
+          },
+          {
+            id: 'per-carlos',
+            name: 'Carlos Mendoza',
+            aliases: 'Miembro de Junta, Presidente Comité Auditoría, board',
+            category: 'Junta Directiva',
+            orgArea: 'Junta Directiva · Comité de Auditoría',
+            birthday: '22/08',
+            facts: ['Muy enfocado en flujo de caja libre y retorno sobre capital', 'Valora reportes ejecutivos de 1 página antes de junta'],
+            history: [
+              { date: fmtShortDate(-3), note: 'Pidió visibilidad mensual sobre cartera >90 días y avance de migración ERP.' }
+            ]
+          },
+          {
+            id: 'per-laura',
+            name: 'Laura Vélez',
+            aliases: 'Proveedora Logística, Transporte Andino, fletes',
+            category: 'Proveedor',
+            orgArea: 'Logística Andina S.A.',
+            birthday: '14/03',
+            facts: ['Renegociación de tarifa anual 2027 en curso', 'Dispone de flota refrigerada para expansión regional'],
+            history: [
+              { date: fmtShortDate(-5), note: 'Envió propuesta de ajuste tarifario del +9%; acordamos presentar contraoferta esta semana.' }
+            ]
+          }
+        ],
+
+        // RECORDATORIOS RELACIONALES (M6 -> alimentan Hoy y /briefing-agente)
+        personReminders: [
+          {
+            id: 'rem-1',
+            personId: 'per-maria',
+            reason: 'Preguntarle cómo le fue a su hijo en el torneo de fútbol',
+            date: fmtShortDate(0),
+            recurrence: 'Único',
+            advanceDays: 0,
+            done: false
+          },
+          {
+            id: 'rem-2',
+            personId: 'per-carlos',
+            reason: 'Aniversario laboral de 5 años en la Junta Directiva — enviar nota breve de reconocimiento',
+            date: fmtShortDate(1),
+            recurrence: 'Anual',
+            advanceDays: 1,
+            done: false
+          }
+        ],
+
+        // MÓDULO 1: BASE DE CONOCIMIENTO
+        documents: [
+          {
+            id: 'doc-1',
+            title: 'Organigrama_2026.pdf',
+            type: 'PDF',
+            category: 'Estructura',
+            date: fmtShortDate(-4),
+            isExcel: false,
+            summary: '4 direcciones de reporte directo, 11 gerencias intermedias y 380 colaboradores. Vacante abierta en Jefatura de Control de Gestión.'
+          },
+          {
+            id: 'doc-2',
+            title: 'Plan_Estrategico_2026_2028.pdf',
+            type: 'PDF',
+            category: 'Estrategia',
+            date: fmtShortDate(-4),
+            isExcel: false,
+            summary: 'Metas 2028: crecimiento +35% en ingresos, margen EBITDA 14.5%, cartera en 52 días y modernización ERP.'
+          },
+          {
+            id: 'doc-3',
+            title: 'Estados_Financieros_Q3.xlsx',
+            type: 'Excel',
+            category: 'Finanzas',
+            date: fmtShortDate(-1),
+            isExcel: true,
+            summary: 'P&G comparativo Q3 vs Q2 y vs Q3 año anterior. Motor numérico determinístico conectado para cálculos exactos.'
+          },
+          {
+            id: 'doc-4',
+            title: 'Minuta_Comite_Directivo.docx',
+            type: 'Minuta',
+            category: 'Gobierno',
+            date: fmtShortDate(-2),
+            isExcel: false,
+            summary: 'Alertas principales: caída de margen EBITDA en Q3 por fletes spot y descuentos retail; seguimiento semanal de cartera vencida.'
+          }
+        ],
+
+        // Respuestas aprendidas desde M2
+        learnedFromM2: [
+          {
+            id: 'lrn-1',
+            area: 'Finanzas',
+            personId: 'per-jose',
+            topic: 'Política de firmas para OPEX y CAPEX',
+            question: '¿Cuál es el umbral actual de aprobación para OPEX no presupuestado?',
+            answer: 'Todo gasto OPEX no presupuestado mayor a $15,000 USD requiere firma conjunta de Finanzas y Gerencia General. CAPEX fuera de presupuesto sube a Comité de Auditoría.',
+            date: fmtShortDate(-2)
+          }
+        ],
+
+        // MÓDULO 2: PREGUNTAS POR RESOLVER
+        questions: [
+          {
+            id: 'q-1',
+            topic: 'Puente de contracción EBITDA Q3',
+            question: '¿Cuánto de la caída del margen EBITDA en Q3 (-291 bps YoY) se explica por descuentos comerciales vs. fletes spot?',
+            area: 'Finanzas',
+            personId: 'per-jose',
+            priorityId: 'pri-1',
+            status: 'Abierta',
+            answer: '',
+            createdAt: fmtShortDate(-1)
+          },
+          {
+            id: 'q-2',
+            topic: 'Cartera vencida >90 días',
+            question: '¿Qué 5 clientes concentran la cartera mayor a 90 días y qué acuerdos de pago están vigentes?',
+            area: 'Finanzas',
+            personId: 'per-jose',
+            priorityId: 'pri-1',
+            status: 'Abierta',
+            answer: '',
+            createdAt: fmtShortDate(-1)
+          },
+          {
+            id: 'q-3',
+            topic: 'Capacidad de bodega y fletes urgentes',
+            question: '¿Qué causa los despachos urgentes de fin de mes y cuánto ahorramos al renegociar con Logística Andina?',
+            area: 'Operaciones',
+            personId: 'per-ana',
+            priorityId: 'pri-2',
+            status: 'Abierta',
+            answer: '',
+            createdAt: fmtShortDate(-1)
+          },
+          {
+            id: 'q-4',
+            topic: 'Expectativa de KPIs para Comité',
+            question: '¿Cuáles son los 3 indicadores clave que espera ver la Junta en la portada del paquete mensual?',
+            area: 'Estrategia',
+            personId: 'per-carlos',
+            priorityId: 'pri-2',
+            status: 'Abierta',
+            answer: '',
+            createdAt: fmtShortDate(0)
+          },
+          {
+            id: 'q-5',
+            topic: 'Política de firmas para OPEX y CAPEX',
+            question: '¿Cuál es el umbral actual de aprobación para OPEX no presupuestado?',
+            area: 'Finanzas',
+            personId: 'per-jose',
+            priorityId: 'pri-1',
+            status: 'Respondida',
+            answer: 'Todo gasto OPEX no presupuestado mayor a $15,000 USD requiere firma conjunta de Finanzas y Gerencia General. CAPEX fuera de presupuesto sube a Comité de Auditoría.',
+            createdAt: fmtShortDate(-2)
+          }
+        ],
+
+        // MÓDULO 3: PRIORIDADES ESTRATÉGICAS
+        priorities: [
+          {
+            id: 'pri-1',
+            title: 'Recuperar +180 bps de margen EBITDA y fortalecer flujo de caja',
+            description: 'Frenar descuentos fuera de política, controlar OPEX y reducir cartera vencida >90 días.',
+            impact: 'H',
+            urgency: 'H'
+          },
+          {
+            id: 'pri-2',
+            title: 'Plan de control de primeros 90 días y gobierno ejecutivo',
+            description: 'Establecer cadencia semanal 1-a-1 con reportes directos y reporte mensual estándar para Junta.',
+            impact: 'H',
+            urgency: 'H'
+          },
+          {
+            id: 'pri-3',
+            title: 'Renegociar contratos logísticos y estabilizar nivel de servicio OTIF',
+            description: 'Contener alza tarifaria 2027 con Logística Andina y eliminar fletes spot de última hora.',
+            impact: 'H',
+            urgency: 'M'
+          },
+          {
+            id: 'pri-4',
+            title: 'Asegurar transición sin incidentes en Fase 2 del ERP',
+            description: 'Validar cierres contables paralelos y facturación a clientes institucionales.',
+            impact: 'M',
+            urgency: 'M'
+          }
+        ],
+
+        // MÓDULO 4: MIS PENDIENTES
+        tasks: [
+          {
+            id: 'tsk-1',
+            title: 'Revisar comentarios del presupuesto 2027 antes del 1-a-1 con José',
+            dueDate: fmtShortDate(0),
+            isCriticalDate: true,
+            priority: 'Alta',
+            personId: 'per-jose',
+            priorityId: 'pri-1',
+            completed: false
+          },
+          {
+            id: 'tsk-2',
+            title: 'Enviar resumen ejecutivo de aterrizaje previo al Comité de Auditoría',
+            dueDate: fmtShortDate(-1),
+            isCriticalDate: true,
+            priority: 'Alta',
+            personId: 'per-carlos',
+            priorityId: 'pri-2',
+            completed: false
+          },
+          {
+            id: 'tsk-3',
+            title: 'Preparar contraoferta de tarifa anual para reunión con Laura Vélez',
+            dueDate: fmtShortDate(3),
+            isCriticalDate: false,
+            priority: 'Media',
+            personId: 'per-laura',
+            priorityId: 'pri-3',
+            completed: false
+          },
+          {
+            id: 'tsk-4',
+            title: 'Aprobar perfil de vacante de Jefatura de Control de Gestión',
+            dueDate: fmtShortDate(4),
+            isCriticalDate: false,
+            priority: 'Baja',
+            personId: 'per-jose',
+            priorityId: 'pri-2',
+            completed: false
+          }
+        ],
+
+        // MÓDULO 5: ASUNTOS DELEGADOS
+        delegated: [
+          {
+            id: 'del-1',
+            task: 'Entregar proyección de flujo de caja Q1 y plan de cobro de cartera >90 días',
+            personId: 'per-jose',
+            dueDate: fmtShortDate(-1),
+            checkinDate: fmtShortDate(-3),
+            semaphore: 'Vencido',
+            priorityId: 'pri-1'
+          },
+          {
+            id: 'del-2',
+            task: 'Validar nueva estructura de comisiones atada a margen neto',
+            personId: 'per-jose',
+            dueDate: fmtShortDate(2),
+            checkinDate: fmtShortDate(0),
+            semaphore: 'Próximo',
+            priorityId: 'pri-1'
+          },
+          {
+            id: 'del-3',
+            task: 'Consolidar diagnóstico de fletes urgentes y tiempos muertos en bodega',
+            personId: 'per-ana',
+            dueDate: fmtShortDate(1),
+            checkinDate: fmtShortDate(0),
+            semaphore: 'Próximo',
+            priorityId: 'pri-3'
+          },
+          {
+            id: 'del-4',
+            task: 'Enviar propuesta ajustada de SLA y flota refrigerada 2027',
+            personId: 'per-laura',
+            dueDate: fmtShortDate(5),
+            checkinDate: fmtShortDate(2),
+            semaphore: 'A tiempo',
+            priorityId: 'pri-3'
+          }
+        ]
+      };
+    }
+
+    let state = createInitialState();
+    let toastTimer = null;
+
+    // -------------------------------------------------------------------------
+    // 4. HELPERS GENERALES Y DE ESTILO
+    // -------------------------------------------------------------------------
+    function esc(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function norm(s) {
+      return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function getPerson(id) {
+      return state.people.find(p => p.id === id) || null;
+    }
+
+    function getPriority(id) {
+      const idx = state.priorities.findIndex(p => p.id === id);
+      return idx >= 0 ? { ...state.priorities[idx], rank: idx + 1 } : null;
+    }
+
+    function getUpcomingBirthdays(maxDays = 3) {
+      return state.people
+        .map(p => ({ person: p, days: daysUntilDDMM(p.birthday) }))
+        .filter(x => x.days >= 0 && x.days <= maxDays)
+        .sort((a, b) => a.days - b.days);
+    }
+
+    function getCounts() {
+      return {
+        m1: state.documents.length + state.learnedFromM2.length,
+        m2: state.questions.filter(q => q.status === 'Abierta').length,
+        m3: state.priorities.length,
+        m4: state.tasks.filter(t => !t.completed).length,
+        m5: state.delegated.filter(d => d.semaphore !== 'Completado').length,
+        m6: state.people.length,
+        humanAlerts: getUpcomingBirthdays(3).length + state.personReminders.filter(r => !r.done).length
+      };
+    }
+
+    function copySafe(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copiado al portapapeles.', [], 'emerald');
+      } catch (e) {
+        showToast('Selecciona y copia el texto manualmente.', [], 'amber');
+      }
+    }
+
+    function showToast(htmlMsg, links = [], tone = 'indigo') {
+      const prev = document.getElementById('eos-toast');
+      if (prev) prev.remove();
+      if (toastTimer) clearTimeout(toastTimer);
+
+      const isMob = state.viewMode === 'mobile';
+      const host = isMob ? (document.getElementById('mobile-screen') || document.body) : document.body;
+      const pos = isMob ? 'absolute bottom-16 left-2.5 right-2.5 z-50' : 'fixed bottom-5 right-5 z-50 max-w-lg';
+      const iconTone = tone === 'emerald' ? 'text-emerald-400' : tone === 'amber' ? 'text-amber-400' : 'text-indigo-400';
+
+      const el = document.createElement('div');
+      el.id = 'eos-toast';
+      el.className = `${pos} fade-in`;
+      el.innerHTML = `
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 text-xs leading-snug flex-1 min-w-[180px]">
+            <i data-lucide="sparkles" class="w-4 h-4 ${iconTone} shrink-0"></i>
+            <span>${htmlMsg}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${links.map((lk, idx) => `<button data-toast-idx="${idx}" class="text-[11px] font-semibold bg-indigo-500 hover:bg-indigo-400 text-white px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap">${esc(lk.label)}</button>`).join('')}
+            <button id="eos-toast-close" class="text-slate-400 hover:text-white p-1" aria-label="Cerrar"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `;
+      host.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      document.getElementById('eos-toast-close').onclick = () => el.remove();
+      links.forEach((lk, idx) => {
+        const btn = el.querySelector(`[data-toast-idx="${idx}"]`);
+        if (btn) btn.onclick = () => { el.remove(); lk.action(); };
+      });
+      toastTimer = setTimeout(() => { if (el.parentNode) el.remove(); }, 6500);
+    }
+
+    function catCls(c) {
+      const m = {
+        'Reporte directo': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Junta Directiva': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Proveedor': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Cliente': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Equipo/Soporte': 'bg-sky-50 text-sky-700 border-sky-200'
+      };
+      return m[c] || 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function areaCls(a) {
+      const m = {
+        Finanzas: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        Operaciones: 'bg-amber-50 text-amber-700 border-amber-200',
+        Comercial: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        Talento: 'bg-purple-50 text-purple-700 border-purple-200',
+        Estrategia: 'bg-sky-50 text-sky-700 border-sky-200'
+      };
+      return m[a] || 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function hmlCls(v) {
+      if (v === 'H') return 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
+      if (v === 'M') return 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100';
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+    }
+
+    function semCls(s) {
+      if (s === 'Vencido') return 'bg-rose-50 text-rose-700 border-rose-200';
+      if (s === 'Próximo') return 'bg-amber-50 text-amber-700 border-amber-200';
+      if (s === 'Completado') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. MOTOR INTELIGENTE: CAPTURAR (WISPR FLOW) Y PREGUNTAR 360° (INSTINCT)
+    // -------------------------------------------------------------------------
+    function matchPersonFromText(rawText) {
+      const n = norm(rawText);
+      for (const p of state.people) {
+        const first = norm(p.name.split(' ')[0]);
+        if (n.includes(norm(p.name)) || (first.length >= 3 && new RegExp(`\\b${first}\\b`).test(n))) return p;
+        const aliases = (p.aliases || '').split(',').map(x => norm(x.trim())).filter(x => x.length > 3);
+        if (aliases.some(a => n.includes(a))) return p;
+      }
+      return null;
+    }
+
+    function detectDateInfo(rawText) {
+      const n = norm(rawText);
+      if (/\bhoy\b/.test(n)) return { label: fmtShortDate(0), critical: true, checkin: fmtShortDate(0) };
+      if (/manana/.test(n)) return { label: fmtShortDate(1), critical: true, checkin: fmtShortDate(0) };
+      if (/lunes/.test(n)) return { label: 'Próximo Lunes', critical: false, checkin: fmtShortDate(1) };
+      if (/martes/.test(n)) return { label: 'Próximo Martes', critical: false, checkin: fmtShortDate(1) };
+      if (/miercoles/.test(n)) return { label: 'Próximo Miércoles', critical: false, checkin: fmtShortDate(1) };
+      if (/jueves/.test(n)) return { label: 'Jueves', critical: true, checkin: fmtShortDate(1) };
+      if (/viernes/.test(n)) return { label: 'Viernes', critical: false, checkin: fmtShortDate(2) };
+      return { label: fmtShortDate(2), critical: false, checkin: fmtShortDate(1) };
+    }
+
+    function detectArea(rawText) {
+      const n = norm(rawText);
+      if (/operacion|logistica|transporte|bodega|flete/.test(n)) return 'Operaciones';
+      if (/comercial|venta|cliente|mercadeo|descuento/.test(n)) return 'Comercial';
+      if (/talento|rrhh|vacante|equipo|contrat/.test(n)) return 'Talento';
+      if (/estrateg|junta|plan|board/.test(n)) return 'Estrategia';
+      return 'Finanzas';
+    }
+
+    const DEMO_CAPTURES = [
+      'Me junté hoy con María, la señora del café, tiene 3 hijos y vive lejos de la clínica; recuérdame el lunes preguntarle cómo le fue a su hijo en el torneo',
+      'Preguntarle a José de Finanzas cuál es el impacto en margen del contrato logístico y recordarme revisar el presupuesto el jueves',
+      'Delegar a Ana de Operaciones validar los contratos de transporte para el viernes'
+    ];
+
+    const DEMO_QUERIES = [
+      '¿Cómo se llama la señora del café?',
+      '¿Qué temas pendientes tengo con José?',
+      '¿Cuál fue la variación del EBITDA en Q3?'
+    ];
+
+    function processCapture(rawText) {
+      const text = (rawText || '').trim();
+      if (!text) return;
+      const n = norm(text);
+      let person = matchPersonFromText(text);
+      const dateInfo = detectDateInfo(text);
+      const updates = [];
+      const links = [];
+
+      // 1) Detección de nota relacional / Quién es Quién (M6) + posible recordatorio
+      const isPersonUpdate = /me junte|hable con|converse con|senora del cafe|tiene \d+ hijos|vive lejos|cumpleanos|me dijo que/.test(n);
+      if (isPersonUpdate) {
+        if (!person) {
+          const mName = text.match(/\b(?:con|a)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)/);
+          person = {
+            id: 'per-' + Date.now(),
+            name: mName ? mName[1] : 'Nuevo Contacto',
+            aliases: 'Agregado por dictado',
+            category: 'Equipo/Soporte',
+            orgArea: 'Por clasificar',
+            birthday: '',
+            facts: [],
+            history: []
+          };
+          state.people.unshift(person);
+        }
+
+        // Extraer parte descriptiva antes del punto y coma / recuérdame
+        const mainNote = text.split(/;|recu[ée]rdame|recordarme/i)[0].trim();
+        person.history.unshift({ date: fmtShortDate(0), note: mainNote });
+        if (/3 hijos/.test(n) && !person.facts.some(f => norm(f).includes('3 hijos'))) person.facts.unshift('Tiene 3 hijos');
+        if (/lejos de la clinica/.test(n) && !person.facts.some(f => norm(f).includes('clinica'))) person.facts.unshift('Vive lejos de la clínica');
+        if (!/3 hijos|clinica/.test(n) && mainNote.length < 110 && !person.facts.includes(mainNote)) person.facts.unshift(mainNote);
+
+        updates.push(`M6: Ficha de ${person.name} actualizada`);
+        links.push({ label: `Ver ${person.name.split(' ')[0]} (M6)`, action: () => openPerson360(person.id) });
+
+        // Recordatorio relacional si contiene recuérdame / recordar
+        if (/recuerdame|recordarme|recordar|preguntarle/.test(n)) {
+          const remRaw = text.split(/;|recu[ée]rdame|recordarme/i).pop().trim();
+          const cleanRem = remRaw.replace(/^(el\s+)?(lunes|martes|mi[ée]rcoles|jueves|viernes|ma[ñn]ana|hoy)\s+/i, '').trim();
+          state.personReminders.unshift({
+            id: 'rem-' + Date.now(),
+            personId: person.id,
+            reason: (cleanRem || remRaw).charAt(0).toUpperCase() + (cleanRem || remRaw).slice(1),
+            date: dateInfo.label,
+            recurrence: /anual|cada ano|cumple/.test(n) ? 'Anual' : 'Único',
+            advanceDays: 0,
+            done: false
+          });
+          updates.push(`Recordatorio M6 (${dateInfo.label})`);
+          links.push({ label: 'Ver en Hoy', action: () => navigateTo('hoy') });
+        }
+      }
+      // 2) Pregunta (M2) + posible pendiente compuesto (M4)
+      else if (/preguntar|pregunta|duda|consultar/.test(n)) {
+        const split = text.split(/\s+y\s+(?:recordarme|recu[ée]rdame|pendiente)\s+/i);
+        const qPart = split[0].trim();
+        const area = detectArea(qPart);
+        const topic = qPart.replace(/^preguntarle?\s+(a\s+[a-záéíóúñ]+(\s+de\s+[a-záéíóúñ]+)?\s+)?/i, '').slice(0, 56);
+        state.questions.unshift({
+          id: 'q-' + Date.now(),
+          topic: topic.charAt(0).toUpperCase() + topic.slice(1),
+          question: qPart.endsWith('?') ? qPart : qPart + '?',
+          area,
+          personId: person ? person.id : 'per-jose',
+          priorityId: state.priorities[0]?.id || '',
+          status: 'Abierta',
+          answer: '',
+          createdAt: fmtShortDate(0)
+        });
+        updates.push(`M2: Pregunta (${area} · ${person ? person.name.split(' ')[0] : 'José'})`);
+        links.push({ label: 'Ir a M2', action: () => navigateTo('m2') });
+
+        if (split.length > 1 && split[1].trim()) {
+          const tRaw = split[1].trim();
+          const tDate = detectDateInfo(tRaw);
+          state.tasks.unshift({
+            id: 'tsk-' + (Date.now() + 1),
+            title: tRaw.charAt(0).toUpperCase() + tRaw.slice(1),
+            dueDate: tDate.label,
+            isCriticalDate: true,
+            priority: 'Alta',
+            personId: person ? person.id : '',
+            priorityId: state.priorities[0]?.id || '',
+            completed: false
+          });
+          updates.push(`M4: Pendiente (${tDate.label} · Alta)`);
+          links.push({ label: 'Ir a M4', action: () => navigateTo('m4') });
+        }
+      }
+      // 3) Delegación (M5)
+      else if (/delegar|asignar a|encargar a|pedir a/.test(n)) {
+        const taskClean = text
+          .replace(/^(delegar|asignar|encargar|pedir)\s+(a\s+[a-záéíóúñ]+(\s+de\s+[a-záéíóúñ]+)?\s+)?/i, '')
+          .replace(/\s+para\s+el\s+(pr[óo]ximo\s+)?(lunes|martes|mi[ée]rcoles|jueves|viernes|ma[ñn]ana|hoy)\b/i, '')
+          .trim();
+        const owner = person || state.people.find(p => p.id === 'per-ana') || state.people[0];
+        state.delegated.unshift({
+          id: 'del-' + Date.now(),
+          task: (taskClean || text).charAt(0).toUpperCase() + (taskClean || text).slice(1),
+          personId: owner.id,
+          dueDate: dateInfo.label,
+          checkinDate: dateInfo.checkin,
+          semaphore: dateInfo.critical ? 'Próximo' : 'A tiempo',
+          priorityId: state.priorities[2]?.id || ''
+        });
+        updates.push(`M5: Delegado a ${owner.name} (${dateInfo.label})`);
+        links.push({ label: 'Ir a M5', action: () => navigateTo('m5') });
+      }
+      // 4) Prioridad Estratégica (M3)
+      else if (/prioridad|iniciativa|estrategic/.test(n)) {
+        const clean = text.replace(/^(nueva\s+)?(prioridad|iniciativa)(\s+estrat[ée]gica)?\s*:?\s*/i, '').trim();
+        state.priorities.push({
+          id: 'pri-' + Date.now(),
+          title: (clean || text).charAt(0).toUpperCase() + (clean || text).slice(1),
+          description: 'Agregada por captura rápida con IA.',
+          impact: 'H',
+          urgency: 'M'
+        });
+        updates.push(`M3: Prioridad #${state.priorities.length}`);
+        links.push({ label: 'Ir a M3', action: () => navigateTo('m3') });
+      }
+      // 5) Recordatorio puntual para persona o Pendiente (M4)
+      else if (/recuerdame|recordar/.test(n) && person) {
+        state.personReminders.unshift({
+          id: 'rem-' + Date.now(),
+          personId: person.id,
+          reason: text.replace(/^recu[ée]rdame\s+/i, '').trim(),
+          date: dateInfo.label,
+          recurrence: 'Único',
+          advanceDays: 0,
+          done: false
+        });
+        updates.push(`M6: Recordatorio para ${person.name}`);
+        links.push({ label: 'Ver en Hoy', action: () => navigateTo('hoy') });
+      } else {
+        const prio = /urgente|alta|hoy|critico|importante/.test(n) ? 'Alta' : /baja/.test(n) ? 'Baja' : 'Media';
+        state.tasks.unshift({
+          id: 'tsk-' + Date.now(),
+          title: text.charAt(0).toUpperCase() + text.slice(1),
+          dueDate: dateInfo.label,
+          isCriticalDate: prio === 'Alta' || dateInfo.critical,
+          priority: prio,
+          personId: person ? person.id : '',
+          priorityId: '',
+          completed: false
+        });
+        updates.push(`M4: Pendiente (${prio} · ${dateInfo.label})`);
+        links.push({ label: 'Ir a M4', action: () => navigateTo('m4') });
+      }
+
+      render();
+      showToast(`<strong>Clasificado por IA:</strong> ${updates.map(esc).join(' · ')}`, links, 'emerald');
+    }
+
+    function processQuery360(rawQuery) {
+      const q = (rawQuery || '').trim();
+      if (!q) return;
+      const n = norm(q);
+
+      // 1. Consulta numérica sobre Excel (M1)
+      if (/ebitda|excel|margen|opex|ingreso|q3|q2|financiero/.test(n) && !/jose|ana|carlos|laura|maria/.test(n)) {
+        state.askResult = { type: 'finance', query: q, data: runNumericQuery(q) };
+        render();
+        return;
+      }
+
+      // 2. Cumpleaños / recordatorios próximos
+      if (/cumple|recordatorio|aniversario/.test(n)) {
+        state.askResult = {
+          type: 'reminders',
+          query: q,
+          birthdays: getUpcomingBirthdays(7),
+          reminders: state.personReminders.filter(r => !r.done)
+        };
+        render();
+        return;
+      }
+
+      // 3. Búsqueda de persona por nombre o por descriptores/rasgos (M6 + cruce 360°)
+      let person = matchPersonFromText(q);
+      let matchedHint = '';
+      if (!person) {
+        const stop = new Set(['como', 'llama', 'quien', 'tengo', 'temas', 'pendientes', 'para', 'sobre', 'senora', 'senor', 'cual', 'donde', 'esta', 'con', 'los', 'las', 'del', 'una']);
+        const tokens = n.split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !stop.has(w));
+        let best = 0;
+        for (const p of state.people) {
+          const blob = norm([p.name, p.aliases, p.orgArea, p.category, ...p.facts, ...p.history.map(h => h.note)].join(' '));
+          const hits = tokens.filter(t => blob.includes(t));
+          if (hits.length > best) {
+            best = hits.length;
+            person = p;
+            matchedHint = hits.join(', ');
+          }
+        }
+      } else {
+        matchedHint = person.name;
+      }
+
+      if (person) {
+        state.askResult = {
+          type: 'person360',
+          query: q,
+          personId: person.id,
+          matchedHint,
+          m2: state.questions.filter(x => x.personId === person.id && x.status === 'Abierta'),
+          m4: state.tasks.filter(x => x.personId === person.id && !x.completed),
+          m5: state.delegated.filter(x => x.personId === person.id && x.semaphore !== 'Completado'),
+          rems: state.personReminders.filter(x => x.personId === person.id && !x.done)
+        };
+        render();
+        return;
+      }
+
+      // 4. Búsqueda libre en M1..M5 por palabras clave
+      const hitDocs = state.documents.filter(d => norm(d.title + ' ' + d.summary).includes(n));
+      const hitQ = state.questions.filter(x => norm(x.topic + ' ' + x.question + ' ' + x.area).includes(n));
+      const hitT = state.tasks.filter(x => !x.completed && norm(x.title).includes(n));
+      const hitD = state.delegated.filter(x => norm(x.task).includes(n));
+      state.askResult = {
+        type: 'keyword',
+        query: q,
+        hitDocs,
+        hitQ,
+        hitT,
+        hitD
+      };
+      render();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. BARRA DUAL PERSISTENTE (CAPTURAR / PREGUNTAR 360°)
+    // -------------------------------------------------------------------------
+    function renderDualBar(isMob) {
+      const isCap = state.dualMode === 'capturar';
+      return `
+        <div class="${isMob ? 'px-3 py-2.5' : 'px-6 py-3'} bg-white border-b border-slate-200 shrink-0">
+          <div class="max-w-6xl mx-auto space-y-2">
+            <div class="flex ${isMob ? 'flex-col gap-2' : 'items-center gap-3'}">
+              <!-- Selector de modo -->
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0 ${isMob ? 'w-full' : ''}">
+                <button onclick="setDualMode('capturar')" class="${isMob ? 'flex-1' : ''} inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${isCap ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                  <i data-lucide="mic" class="w-3.5 h-3.5"></i> Capturar (Dictado)
+                </button>
+                <button onclick="setDualMode('preguntar')" class="${isMob ? 'flex-1' : ''} inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${!isCap ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i> Preguntar (360°)
+                </button>
+              </div>
+
+              <!-- Caja de texto dual -->
+              <form onsubmit="submitDual(event)" class="flex-1 flex items-center gap-2 bg-slate-50 border border-slate-200 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:bg-white rounded-xl px-2.5 py-1.5 transition-all">
+                ${isCap ? `
+                  <button type="button" onclick="simulateMic()" title="Simular dictado con Wispr Flow" class="p-1.5 rounded-lg ${state.micSimulating ? 'bg-indigo-600 text-white mic-active' : 'text-indigo-600 hover:bg-indigo-50'} shrink-0">
+                    <i data-lucide="mic" class="w-4 h-4"></i>
+                  </button>
+                ` : `
+                  <span class="p-1.5 text-indigo-600 shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
+                `}
+                <input
+                  id="dual-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="${isCap
+                    ? (isMob ? 'Dicta con Wispr Flow o escribe...' : 'Dicta con Wispr Flow: notas de personas, recordatorios, preguntas, pendientes o delegaciones...')
+                    : (isMob ? 'Pregunta sobre personas, temas o Excel...' : 'Consulta 360° (ej. ¿Cómo se llama la señora del café? o ¿Qué temas tengo con José?)...')}"
+                  class="flex-1 bg-transparent text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none py-1 min-w-0"
+                />
+                <button type="submit" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg transition-colors shrink-0">
+                  <i data-lucide="${isCap ? 'sparkles' : 'arrow-right'}" class="w-3.5 h-3.5"></i>
+                  <span>${isCap ? (isMob ? 'Guardar' : 'Clasificar') : 'Consultar'}</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- 3 Botones rápidos de demostración -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-0.5">
+                ${isCap ? 'Probar dictado:' : 'Probar consulta:'}
+              </span>
+              ${isCap ? `
+                <button onclick="runDemoCapture(0)" class="text-[11px] whitespace-nowrap bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition-colors">
+                  1) María (café) + recordatorio lunes
+                </button>
+                <button onclick="runDemoCapture(1)" class="text-[11px] whitespace-nowrap bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition-colors">
+                  2) Pregunta a José + Pendiente jueves
+                </button>
+                <button onclick="runDemoCapture(2)" class="text-[11px] whitespace-nowrap bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 px-2.5 py-1 rounded-full transition-colors">
+                  3) Delegar a Ana (viernes)
+                </button>
+              ` : `
+                <button onclick="runDemoQuery(0)" class="text-[11px] whitespace-nowrap bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full transition-colors">
+                  ¿Cómo se llama la señora del café?
+                </button>
+                <button onclick="runDemoQuery(1)" class="text-[11px] whitespace-nowrap bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full transition-colors">
+                  ¿Qué temas pendientes tengo con José?
+                </button>
+                <button onclick="runDemoQuery(2)" class="text-[11px] whitespace-nowrap bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full transition-colors">
+                  ¿Cuál fue la variación del EBITDA en Q3?
+                </button>
+              `}
+            </div>
+
+            ${state.askResult ? renderAskResult(isMob) : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAskResult(isMob) {
+      const r = state.askResult;
+      if (!r) return '';
+      let content = '';
+
+      if (r.type === 'person360') {
+        const p = getPerson(r.personId);
+        if (!p) return '';
+        const b = bdayBadgeInfo(p.birthday);
+        content = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-indigo-100">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="text-sm font-bold text-slate-900">${esc(p.name)}</h4>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${catCls(p.category)}">${esc(p.category)}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${b.cls}">🎂 ${esc(b.text)}</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${esc(p.orgArea)} · <span class="italic">Descriptores: ${esc(p.aliases)}</span></p>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  ${p.facts.map(f => `<span class="text-[11px] bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded-lg">• ${esc(f)}</span>`).join('')}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openPerson360('${p.id}')" class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg">Abrir Ficha 360°</button>
+                <button onclick="openWarmMessageModal('${p.id}', 'Saludo y seguimiento')" class="text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-lg">Generar mensaje</button>
+              </div>
+            </div>
+
+            <div class="grid ${isMob ? 'grid-cols-1' : 'grid-cols-3'} gap-2.5 text-xs">
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-slate-800">M2 · Preguntas (${r.m2.length})</span>
+                  <button onclick="navigateTo('m2')" class="text-[11px] text-indigo-600 hover:underline">Ver M2</button>
+                </div>
+                ${r.m2.length ? r.m2.map(x => `<button onclick="openAnswerModal('${x.id}')" class="block text-left text-[11px] text-slate-700 hover:text-indigo-700 py-1 border-b border-slate-100 last:border-0">• <strong>${esc(x.topic)}:</strong> ${esc(x.question)}</button>`).join('') : '<p class="text-[11px] text-slate-400">Sin preguntas abiertas.</p>'}
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-slate-800">M5 · Delegados (${r.m5.length})</span>
+                  <button onclick="navigateTo('m5')" class="text-[11px] text-indigo-600 hover:underline">Ver M5</button>
+                </div>
+                ${r.m5.length ? r.m5.map(x => `<div class="py-1 border-b border-slate-100 last:border-0 flex items-start justify-between gap-1"><span class="text-[11px] text-slate-700"><strong class="${x.semaphore === 'Vencido' ? 'text-rose-600' : 'text-amber-600'}">[${esc(x.semaphore)}]</strong> ${esc(x.task)}</span><button onclick="openFollowupModal('${x.id}')" class="text-[10px] font-semibold text-indigo-600 shrink-0">Seguir</button></div>`).join('') : '<p class="text-[11px] text-slate-400">Sin delegados activos.</p>'}
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-slate-800">M4 y Recordatorios (${r.m4.length + r.rems.length})</span>
+                  <button onclick="navigateTo('m4')" class="text-[11px] text-indigo-600 hover:underline">Ver M4</button>
+                </div>
+                ${(r.m4.length + r.rems.length) ? `
+                  ${r.m4.map(x => `<p class="text-[11px] text-slate-700 py-1 border-b border-slate-100">• [${esc(x.dueDate)}] ${esc(x.title)}</p>`).join('')}
+                  ${r.rems.map(x => `<p class="text-[11px] text-indigo-700 py-1">🔔 [${esc(x.date)}] ${esc(x.reason)}</p>`).join('')}
+                ` : '<p class="text-[11px] text-slate-400">Sin pendientes ni recordatorios.</p>'}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (r.type === 'finance') {
+        content = `
+          <div class="space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-bold text-slate-900">${esc(r.data.title)}</p>
+              <button onclick="openM1Analyst()" class="text-[11px] font-semibold text-indigo-600 hover:underline">Abrir tabla Excel en M1 →</button>
+            </div>
+            <p class="text-slate-700 leading-relaxed">${r.data.body}</p>
+            <div class="grid ${isMob ? 'grid-cols-1' : 'grid-cols-3'} gap-2">
+              ${r.data.kpis.map(k => `
+                <div class="bg-white rounded-xl border border-slate-200 px-3 py-2">
+                  <span class="text-[10px] text-slate-400 uppercase font-semibold">${esc(k.label)}</span>
+                  <p class="text-xs font-bold text-${k.tone}-600 mt-0.5">${esc(k.val)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (r.type === 'reminders') {
+        content = `
+          <div class="grid ${isMob ? 'grid-cols-1' : 'grid-cols-2'} gap-3 text-xs">
+            <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-1.5">
+              <p class="font-bold text-slate-900">🎂 Cumpleaños próximos (7 días)</p>
+              ${r.birthdays.length ? r.birthdays.map(b => `<p class="text-slate-700">• <strong>${esc(b.person.name)}</strong> (${esc(bdayBadgeInfo(b.person.birthday).text)}) — ${esc(b.person.orgArea)}</p>`).join('') : '<p class="text-slate-400">Ninguno en los próximos 7 días.</p>'}
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-1.5">
+              <p class="font-bold text-slate-900">🔔 Recordatorios relacionales activos</p>
+              ${r.reminders.length ? r.reminders.map(rem => `<p class="text-slate-700">• <strong>${esc(getPerson(rem.personId)?.name || '')}</strong> (${esc(rem.date)}): ${esc(rem.reason)}</p>`).join('') : '<p class="text-slate-400">Todos atendidos.</p>'}
+            </div>
+          </div>
+        `;
+      } else {
+        const total = r.hitDocs.length + r.hitQ.length + r.hitT.length + r.hitD.length;
+        content = total === 0
+          ? `<p class="text-xs text-slate-600">No hallé coincidencias exactas para “${esc(r.query)}”. Prueba con el nombre de una persona (José, Ana, María, Carlos, Laura), un descriptor (“café”, “clínica”) o métricas del Excel (“EBITDA”, “OPEX”).</p>`
+          : `<div class="space-y-1.5 text-xs text-slate-700">
+              ${r.hitDocs.map(d => `<p>📄 <strong>M1 Doc:</strong> ${esc(d.title)} — ${esc(d.summary)}</p>`).join('')}
+              ${r.hitQ.map(x => `<p>❓ <strong>M2 Pregunta (${esc(x.area)}):</strong> ${esc(x.topic)}</p>`).join('')}
+              ${r.hitT.map(x => `<p>✅ <strong>M4 Pendiente (${esc(x.dueDate)}):</strong> ${esc(x.title)}</p>`).join('')}
+              ${r.hitD.map(x => `<p>👥 <strong>M5 Delegado (${esc(x.semaphore)}):</strong> ${esc(x.task)}</p>`).join('')}
+            </div>`;
+      }
+
+      return `
+        <div class="mt-2 bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 fade-in">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-semibold text-indigo-700 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Consulta 360°: <strong class="text-slate-900">“${esc(r.query)}”</strong>
+            </span>
+            <button onclick="clearAskResult()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          ${content}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. PANTALLA 0: HOY (CENTRO DE MANDO)
+    // -------------------------------------------------------------------------
+    function renderHoy() {
+      const isMob = state.viewMode === 'mobile';
+      const c = getCounts();
+      const top3 = state.priorities.slice(0, 3);
+      const critTasks = state.tasks.filter(t => !t.completed && (t.priority === 'Alta' || t.isCriticalDate));
+      const alertDel = state.delegated.filter(d => d.semaphore === 'Vencido' || d.semaphore === 'Próximo');
+      const upcomingBdays = getUpcomingBirthdays(3);
+      const activeRems = state.personReminders.filter(r => !r.done);
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">${esc(todayHeaderLabel())} · Centro de Mando</p>
+              <h1 class="${isMob ? 'text-xl' : 'text-2xl'} font-bold text-slate-900 tracking-tight">Hoy — Enfoque Ejecutivo</h1>
+            </div>
+            <button onclick="navigateTo('briefing')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-xl transition-colors">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Vista Instinct 6:30 AM
+            </button>
+          </div>
+
+          <!-- 1. BRIEFING MATUTINO (6:30 AM) -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+                  <i data-lucide="sun" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h2 class="text-sm font-semibold">Briefing Matutino (6:30 AM)</h2>
+                  <p class="text-[11px] text-slate-400">Sincronizado en vivo con M3, M4, M5 y M6</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-medium bg-white/10 text-indigo-200 px-2.5 py-1 rounded-full">Resumen Diario</span>
+            </div>
+
+            <div class="p-5 grid ${isMob ? 'grid-cols-1 gap-4' : 'grid-cols-1 lg:grid-cols-3 gap-4'}">
+              <!-- Top 3 Prioridades M3 -->
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">🎯 Top 3 Prioridades (M3)</span>
+                  <button onclick="navigateTo('m3')" class="text-[11px] text-indigo-600 hover:underline font-semibold">Ajustar</button>
+                </div>
+                <ol class="space-y-1.5 text-xs text-slate-800">
+                  ${top3.map((p, i) => `
+                    <li class="flex items-start gap-2">
+                      <span class="w-5 h-5 rounded-md bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                      <span class="leading-snug">${esc(p.title)}</span>
+                    </li>
+                  `).join('')}
+                </ol>
+              </div>
+
+              <!-- Pendientes críticos M4 -->
+              <div class="p-3.5 rounded-xl bg-amber-50/40 border border-amber-200/80 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">🔥 Pendientes Críticos (${critTasks.length})</span>
+                  <button onclick="navigateTo('m4')" class="text-[11px] text-amber-800 hover:underline font-semibold">Ver M4</button>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  ${critTasks.length ? critTasks.slice(0, 3).map(t => `
+                    <div class="bg-white rounded-lg border border-amber-200/70 p-2">
+                      <p class="font-semibold text-slate-900 leading-snug">${esc(t.title)}</p>
+                      <p class="text-[10px] text-rose-600 font-semibold mt-0.5">📅 ${esc(t.dueDate)} · ${esc(t.priority)}</p>
+                    </div>
+                  `).join('') : '<p class="text-slate-500">Sin pendientes críticos abiertos.</p>'}
+                </div>
+              </div>
+
+              <!-- Delegados en alerta M5 -->
+              <div class="p-3.5 rounded-xl bg-rose-50/40 border border-rose-200/80 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-rose-800">⏳ Delegados en Alerta (${alertDel.length})</span>
+                  <button onclick="navigateTo('m5')" class="text-[11px] text-rose-700 hover:underline font-semibold">Cobrar</button>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  ${alertDel.length ? alertDel.slice(0, 3).map(d => `
+                    <div class="bg-white rounded-lg border border-rose-200/70 p-2 flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="font-semibold text-slate-900 leading-snug">${esc(getPerson(d.personId)?.name || '')}</p>
+                        <p class="text-[11px] text-slate-600 line-clamp-1">${esc(d.task)}</p>
+                        <span class="text-[10px] font-bold ${d.semaphore === 'Vencido' ? 'text-rose-600' : 'text-amber-600'}">${esc(d.semaphore)} · ${esc(d.dueDate)}</span>
+                      </div>
+                      <button onclick="openFollowupModal('${d.id}')" class="text-[10px] font-semibold bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white px-2 py-1 rounded-md shrink-0 transition-colors">Seguir</button>
+                    </div>
+                  `).join('') : '<p class="text-slate-500">Todo el equipo al día.</p>'}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. BLOQUE DESTACADO: DETALLES Y RECORDATORIOS DE PERSONAS (M6) -->
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900">Detalles y Recordatorios de Personas (M6)</h2>
+                  <p class="text-xs text-slate-500">Cumpleaños (hoy y próximos 3 días) + recordatorios relacionales activos</p>
+                </div>
+              </div>
+              <button onclick="openModal('newReminder')" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 px-3 py-1.5 rounded-xl transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo recordatorio
+              </button>
+            </div>
+
+            <div class="grid ${isMob ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} gap-3">
+              ${upcomingBdays.map(b => {
+                const p = b.person;
+                const badge = bdayBadgeInfo(p.birthday);
+                return `
+                  <div class="p-3.5 rounded-xl border border-rose-200/80 bg-rose-50/30 flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="flex items-center justify-between gap-2">
+                        <button onclick="openPerson360('${p.id}')" class="text-xs font-bold text-slate-900 hover:text-indigo-700">🎂 ${esc(p.name)}</button>
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badge.cls}">${esc(badge.text)}</span>
+                      </div>
+                      <p class="text-[11px] text-slate-500 mt-0.5">${esc(p.category)} · ${esc(p.orgArea)}</p>
+                      ${p.facts[0] ? `<p class="text-[11px] text-slate-700 mt-1.5 bg-white/90 px-2.5 py-1.5 rounded-lg border border-slate-200/80">💡 ${esc(p.facts[0])}</p>` : ''}
+                    </div>
+                    <div class="flex justify-end">
+                      <button onclick="openWarmMessageModal('${p.id}', 'Feliz cumpleaños')" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 px-3 py-1.5 rounded-lg transition-colors">
+                        <i data-lucide="pen-line" class="w-3 h-3"></i> Generar mensaje
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+
+              ${activeRems.map(rem => {
+                const p = getPerson(rem.personId);
+                return `
+                  <div class="p-3.5 rounded-xl border border-indigo-200/80 bg-indigo-50/30 flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="flex items-center justify-between gap-2">
+                        <button onclick="${p ? `openPerson360('${p.id}')` : ''}" class="text-xs font-bold text-slate-900 hover:text-indigo-700">🔔 ${esc(p ? p.name : 'Persona')}</button>
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">${esc(rem.date)} · ${esc(rem.recurrence)}</span>
+                      </div>
+                      <p class="text-xs text-slate-700 mt-1.5 leading-snug">${esc(rem.reason)}</p>
+                    </div>
+                    <div class="flex items-center justify-end gap-2">
+                      <button onclick="markReminderDone('${rem.id}')" class="text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 px-2.5 py-1.5 rounded-lg transition-colors">
+                        ✓ Marcar hecho
+                      </button>
+                      ${p ? `<button onclick="openWarmMessageModal('${p.id}', '${esc(rem.reason).replace(/'/g, '')}')" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 px-2.5 py-1.5 rounded-lg transition-colors"><i data-lucide="pen-line" class="w-3 h-3"></i> Generar mensaje</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+
+              ${upcomingBdays.length === 0 && activeRems.length === 0 ? `
+                <div class="col-span-full text-center py-6 text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  No tienes recordatorios relacionales pendientes hoy.
+                </div>
+              ` : ''}
+            </div>
+          </section>
+
+          <!-- 3. CUADRÍCULA DE 6 TARJETAS (M1 A M6) -->
+          <section class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-800">Tus 6 Módulos</h3>
+              <span class="text-xs text-slate-500">Haz clic para abrir una vista enfocada</span>
+            </div>
+            <div class="grid ${isMob ? 'grid-cols-2 gap-2.5' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'}">
+              ${[
+                { id: 'm1', tag: 'M1', title: 'Base de Conocimiento', count: c.m1, icon: 'book-open', color: 'indigo', sub: `${state.documents.length} archivos/Excel · ${state.learnedFromM2.length} aprendidas M2` },
+                { id: 'm2', tag: 'M2', title: 'Preguntas por Resolver', count: c.m2, icon: 'help-circle', color: 'sky', sub: `${c.m2} abiertas · clic para responder hacia M1` },
+                { id: 'm3', tag: 'M3', title: 'Prioridades Estratégicas', count: c.m3, icon: 'target', color: 'rose', sub: `Foco #1: ${top3[0] ? top3[0].title.slice(0, 38) + '…' : 'Sin definir'}` },
+                { id: 'm4', tag: 'M4', title: 'Mis Pendientes', count: c.m4, icon: 'check-square', color: 'amber', sub: `${critTasks.length} críticos · delegar a M5 en 1 clic` },
+                { id: 'm5', tag: 'M5', title: 'Asuntos Delegados', count: c.m5, icon: 'users', color: 'emerald', sub: `${alertDel.length} en alerta · borradores de seguimiento` },
+                { id: 'm6', tag: 'M6', title: 'Quién es Quién', count: c.m6, icon: 'contact', color: 'purple', sub: `${upcomingBdays.length} cumpleaños pronto · Ficha 360°` }
+              ].map(card => `
+                <button onclick="navigateTo('${card.id}')" class="text-left bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md p-4 transition-all group flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-${card.color}-50 text-${card.color}-600 flex items-center justify-center shrink-0">
+                      <i data-lucide="${card.icon}" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-xs font-bold bg-slate-100 group-hover:bg-indigo-600 group-hover:text-white text-slate-700 px-2.5 py-0.5 rounded-full transition-colors">${card.count}</span>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${card.tag}</span>
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-indigo-700 mt-0.5 leading-tight">${card.title}</h4>
+                    <p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${esc(card.sub)}</p>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. MÓDULO 1: BASE DE CONOCIMIENTO (3 SUB-PESTAÑAS)
+    // -------------------------------------------------------------------------
+    function renderM1() {
+      const isMob = state.viewMode === 'mobile';
+      const tab = state.ui.m1Tab;
+      const fin = computeFinancials();
+
+      let body = '';
+
+      if (tab === 'docs') {
+        body = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-slate-500">Bóveda corporativa con documentos, actas y hojas de Excel listas para análisis numérico.</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="triggerMinuteExtraction()" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl transition-colors">
+                  <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Subir minuta de prueba (Extraer a 5 módulos)
+                </button>
+                <button onclick="openModal('newDoc')" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Subir archivo
+                </button>
+              </div>
+            </div>
+
+            <!-- Tarjeta de aprobación en 1 clic tras subir minuta -->
+            ${state.ui.m1MinutePreview ? renderMinuteApprovalCard() : ''}
+
+            <div class="grid ${isMob ? 'grid-cols-1' : 'grid-cols-2'} gap-3">
+              ${state.documents.map(doc => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 hover:border-indigo-300 transition-all">
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl ${doc.isExcel ? 'bg-emerald-50 text-emerald-600' : 'bg-indigo-50 text-indigo-600'} flex items-center justify-center shrink-0">
+                      <i data-lucide="${doc.isExcel ? 'file-spreadsheet' : 'file-text'}" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-bold text-slate-900 truncate">${esc(doc.title)}</p>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${esc(doc.category)}</span>
+                        <span class="text-[10px] text-slate-400">${esc(doc.date)}</span>
+                        ${doc.isExcel ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Cálculo Exacto</span>' : ''}
+                      </div>
+                      <p class="text-xs text-slate-600 mt-2 leading-relaxed">${esc(doc.summary)}</p>
+                    </div>
+                  </div>
+                  ${doc.isExcel ? `
+                    <div class="pt-2 border-t border-slate-100 flex justify-end">
+                      <button onclick="setM1Tab('analista')" class="text-xs font-semibold text-indigo-600 hover:underline">Ver tabla numérica y consultar con IA →</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Vista previa rápida del Excel -->
+            ${renderExcelPreviewTable(fin)}
+          </div>
+        `;
+      } else if (tab === 'aprendidas') {
+        body = `
+          <div class="space-y-3">
+            <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5 text-xs text-indigo-900 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+              <span>Cada respuesta que guardes en el <strong>Módulo 2</strong> se indexa aquí en tiempo real como memoria corporativa.</span>
+            </div>
+            ${state.learnedFromM2.map(item => {
+              const p = getPerson(item.personId);
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${areaCls(item.area)}">${esc(item.area)}</span>
+                      <span class="text-xs font-bold text-slate-900">${esc(item.topic)}</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400">Fuente: ${esc(p ? p.name : 'Equipo')} · ${esc(item.date)}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 italic">Pregunta: ${esc(item.question)}</p>
+                  <p class="text-xs text-slate-800 bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 leading-relaxed">${esc(item.answer)}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        // Analista IA y Minutas
+        body = `
+          <div class="space-y-4">
+            ${state.ui.m1MinutePreview ? renderMinuteApprovalCard() : `
+              <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold">Extractor automático de minutas (1 clic → 5 módulos)</p>
+                  <p class="text-[11px] text-slate-300 mt-0.5">Convierte una reunión en preguntas (M2), pendientes propios (M4) y tareas delegadas (M5).</p>
+                </div>
+                <button onclick="triggerMinuteExtraction()" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white px-3.5 py-2 rounded-xl transition-colors">
+                  <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Subir minuta de prueba (Extraer a 5 módulos)
+                </button>
+              </div>
+            `}
+
+            ${renderExcelPreviewTable(fin)}
+
+            <div class="grid ${isMob ? 'grid-cols-1' : 'grid-cols-12'} gap-4">
+              <!-- Consultas numéricas -->
+              <div class="${isMob ? '' : 'col-span-7'} bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <p class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <i data-lucide="calculator" class="w-4 h-4 text-indigo-600"></i> Consultas Numéricas sobre Estados_Financieros_Q3.xlsx
+                </p>
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="askM1Numeric('¿Cuál fue la variación del EBITDA en Q3?')" class="text-[11px] bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 px-2.5 py-1.5 rounded-lg">Variación EBITDA Q3</button>
+                  <button onclick="askM1Numeric('¿Cómo evolucionaron los ingresos y el margen bruto?')" class="text-[11px] bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 px-2.5 py-1.5 rounded-lg">Ingresos y Margen Bruto</button>
+                  <button onclick="askM1Numeric('¿Cuánto creció el OPEX en Q3?')" class="text-[11px] bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 px-2.5 py-1.5 rounded-lg">Presión de OPEX</button>
+                </div>
+                <form onsubmit="submitM1Numeric(event)" class="flex gap-2">
+                  <input id="m1-num-q" type="text" placeholder="Pregunta sobre cifras del Excel..." class="flex-1 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" />
+                  <button type="submit" class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl">Calcular</button>
+                </form>
+                ${state.ui.m1QueryRes ? `
+                  <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2 text-xs fade-in">
+                    <p class="font-bold text-slate-900">${esc(state.ui.m1QueryRes.title)}</p>
+                    <p class="text-slate-700 leading-relaxed">${state.ui.m1QueryRes.body}</p>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                      ${state.ui.m1QueryRes.kpis.map(k => `<div class="bg-white rounded-lg border border-slate-200 p-2"><span class="text-[10px] text-slate-400 block">${esc(k.label)}</span><span class="text-xs font-bold text-${k.tone}-600">${esc(k.val)}</span></div>`).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Proponer 3 iniciativas estratégicas -> M3 -->
+              <div class="${isMob ? '' : 'col-span-5'} bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-bold text-slate-900">Iniciativas Estratégicas IA</p>
+                  <button onclick="generateStrategicProposals()" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-slate-900 hover:bg-indigo-600 text-white px-3 py-1.5 rounded-lg transition-colors">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Proponer iniciativas estratégicas
+                  </button>
+                </div>
+                ${state.ui.m1Proposals.length === 0 ? `
+                  <p class="text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200 p-4">
+                    Cruza el Excel financiero Q3, el Plan 2026–2028 y las actas para proponer 3 iniciativas listas para enviar al <strong>Módulo 3</strong>.
+                  </p>
+                ` : `
+                  <div class="space-y-2.5">
+                    ${state.ui.m1Proposals.map((item, idx) => `
+                      <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+                        <p class="text-xs font-bold text-slate-900">${esc(item.title)}</p>
+                        <p class="text-[11px] text-slate-600">${esc(item.description)}</p>
+                        <div class="flex items-center justify-between pt-1">
+                          <span class="text-[10px] font-semibold text-slate-500">Impacto ${item.impact} · Urgencia ${item.urgency}</span>
+                          ${item.sent
+                            ? '<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">✓ Enviada a M3</span>'
+                            : `<button onclick="sendProposalToM3(${idx})" class="text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg">Enviar a Módulo 3 →</button>`}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Módulo 1</span>
+            <h1 class="${isMob ? 'text-xl' : 'text-2xl'} font-bold text-slate-900">Base de Conocimiento</h1>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200">
+            ${[
+              { id: 'docs', label: `Documentos y Excel (${state.documents.length})`, icon: 'folder-open' },
+              { id: 'aprendidas', label: `Aprendidas desde M2 (${state.learnedFromM2.length})`, icon: 'graduation-cap' },
+              { id: 'analista', label: 'Analista IA y Minutas', icon: 'calculator' }
+            ].map(t => `
+              <button onclick="setM1Tab('${t.id}')" class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold px-3.5 py-2 rounded-xl transition-all ${tab === t.id ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
+                <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
+              </button>
+            `).join('')}
+          </div>
+          ${body}
+        </div>
+      `;
+    }
+
+    function renderExcelPreviewTable(fin) {
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+              <span class="text-xs font-bold text-slate-900">${esc(EXCEL_DATA.fileName)}</span>
+              <span class="text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">${EXCEL_DATA.unit}</span>
+            </div>
+            <span class="text-[11px] text-slate-500">Vista tabular verificada</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50/70 text-[11px] text-slate-500 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5">Rubro</th>
+                  <th class="px-3 py-2.5 text-right">Q3 Año Ant.</th>
+                  <th class="px-3 py-2.5 text-right">Q2 Actual</th>
+                  <th class="px-3 py-2.5 text-right">Q3 Actual</th>
+                  <th class="px-3 py-2.5 text-right">Var. YoY</th>
+                  <th class="px-4 py-2.5 text-right">Var. QoQ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${EXCEL_DATA.rows.map(r => {
+                  const d = fin.map[r.key];
+                  const inv = r.key === 'costos' || r.key === 'opex';
+                  const yoyCls = (inv ? d.yoyPct > 0 : d.yoyPct < 0) ? 'text-rose-600' : 'text-emerald-600';
+                  const qoqCls = (inv ? d.qoqPct > 0 : d.qoqPct < 0) ? 'text-rose-600' : 'text-emerald-600';
+                  return `
+                    <tr class="${r.isTotal ? 'bg-indigo-50/40 font-bold' : r.isSub ? 'bg-slate-50/70 font-semibold' : ''}">
+                      <td class="px-4 py-2.5 text-slate-900 whitespace-nowrap">${esc(r.label)}</td>
+                      <td class="px-3 py-2.5 text-right font-mono text-slate-500">$${r.q3Prev.toLocaleString()}</td>
+                      <td class="px-3 py-2.5 text-right font-mono">$${r.q2.toLocaleString()}</td>
+                      <td class="px-3 py-2.5 text-right font-mono">$${r.q3.toLocaleString()}</td>
+                      <td class="px-3 py-2.5 text-right font-mono font-semibold ${yoyCls}">${d.yoyPct >= 0 ? '+' : ''}${d.yoyPct.toFixed(1)}%</td>
+                      <td class="px-4 py-2.5 text-right font-mono font-semibold ${qoqCls}">${d.qoqPct >= 0 ? '+' : ''}${d.qoqPct.toFixed(1)}%</td>
+                    </tr>
+                  `;
+                }).join('')}
+                <tr class="bg-slate-900 text-white font-semibold">
+                  <td class="px-4 py-2.5">Margen EBITDA %</td>
+                  <td class="px-3 py-2.5 text-right font-mono text-slate-300">${fin.mEbPrev.toFixed(2)}%</td>
+                  <td class="px-3 py-2.5 text-right font-mono">${fin.mEbQ2.toFixed(2)}%</td>
+                  <td class="px-3 py-2.5 text-right font-mono text-amber-300">${fin.mEbQ3.toFixed(2)}%</td>
+                  <td class="px-3 py-2.5 text-right font-mono text-rose-300">${fin.bpsYoY} bps</td>
+                  <td class="px-4 py-2.5 text-right font-mono text-rose-300">${fin.bpsQoQ} bps</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMinuteApprovalCard() {
+      const m = state.ui.m1MinutePreview;
+      return `
+        <div class="bg-indigo-50/80 border-2 border-indigo-300 rounded-2xl p-4 space-y-3 fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Minuta procesada por IA · ${esc(m.title)}</span>
+              <h4 class="text-sm font-bold text-slate-900">Aprueba los 3 ítems detectados para enviarlos a tus módulos</h4>
+            </div>
+            <button onclick="dismissMinutePreview()" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+            <div class="bg-white rounded-xl border border-indigo-200 p-3">
+              <span class="text-[10px] font-bold uppercase text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">→ Módulo 2 (Pregunta)</span>
+              <p class="font-semibold text-slate-900 mt-1.5">${esc(m.q.topic)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Para: José Ramírez (Finanzas)</p>
+            </div>
+            <div class="bg-white rounded-xl border border-indigo-200 p-3">
+              <span class="text-[10px] font-bold uppercase text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">→ Módulo 4 (Pendiente)</span>
+              <p class="font-semibold text-slate-900 mt-1.5">${esc(m.t.title)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Fecha: ${esc(m.t.dueDate)} · Alta</p>
+            </div>
+            <div class="bg-white rounded-xl border border-indigo-200 p-3">
+              <span class="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">→ Módulo 5 (Delegado)</span>
+              <p class="font-semibold text-slate-900 mt-1.5">${esc(m.d.task)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Responsable: Ana Torres · ${esc(m.d.dueDate)}</p>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button onclick="dismissMinutePreview()" class="text-xs font-semibold text-slate-600 px-3 py-2">Descartar</button>
+            <button onclick="approveMinuteExtraction()" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl shadow-xs">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Aprobar y enviar a M1, M2, M4 y M5 (1 clic)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. MÓDULO 2: PREGUNTAS POR RESOLVER
+    // -------------------------------------------------------------------------
+    function renderM2() {
+      const isMob = state.viewMode === 'mobile';
+      const areas = ['Todas', 'Finanzas', 'Operaciones', 'Comercial', 'Talento', 'Estrategia'];
+      const list = state.questions.filter(q => {
+        const aOk = state.ui.m2Area === 'Todas' || q.area === state.ui.m2Area;
+        const pOk = state.ui.m2PersonId === 'Todas' || q.personId === state.ui.m2PersonId;
+        const sOk = state.ui.m2Status === 'Todas' || (state.ui.m2Status === 'Abiertas' ? q.status === 'Abierta' : q.status === 'Respondida');
+        return aOk && pOk && sOk;
+      });
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Módulo 2</span>
+            <h1 class="${isMob ? 'text-xl' : 'text-2xl'} font-bold text-slate-900">Preguntas por Resolver</h1>
+            <p class="text-xs text-slate-500">Haz clic en cualquier pregunta para responderla; se archivará automáticamente en <strong>M1 · Aprendidas desde M2</strong>.</p>
+          </div>
+
+          <!-- Formulario rápido -->
+          <form onsubmit="addQuickQuestion(event)" class="bg-white rounded-2xl border border-slate-200 p-3.5 grid ${isMob ? 'grid-cols-1' : 'grid-cols-12'} gap-2 items-center">
+            <input id="fq-topic" type="text" required placeholder="Tema corto..." class="${isMob ? '' : 'col-span-3'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" />
+            <input id="fq-body" type="text" required placeholder="Pregunta completa a resolver..." class="${isMob ? '' : 'col-span-4'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" />
+            <select id="fq-area" class="${isMob ? '' : 'col-span-2'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">
+              <option>Finanzas</option><option>Operaciones</option><option>Comercial</option><option>Talento</option><option>Estrategia</option>
+            </select>
+            <select id="fq-person" class="${isMob ? '' : 'col-span-2'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">
+              ${state.people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+            </select>
+            <button type="submit" class="${isMob ? '' : 'col-span-1'} text-xs font-semibold bg-slate-900 hover:bg-indigo-600 text-white py-2 px-3 rounded-xl transition-colors">+ Crear</button>
+          </form>
+
+          <!-- Filtros -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${areas.map(a => `<button onclick="setM2Filter('m2Area','${a}')" class="text-xs font-medium px-3 py-1 rounded-xl border ${state.ui.m2Area === a ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${a}</button>`).join('')}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Persona:</span>
+                <select onchange="setM2Filter('m2PersonId', this.value)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+                  <option value="Todas">Todas</option>
+                  ${state.people.map(p => `<option value="${p.id}" ${state.ui.m2PersonId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                ${['Abiertas', 'Respondidas', 'Todas'].map(s => `<button onclick="setM2Filter('m2Status','${s}')" class="text-xs font-semibold px-3 py-1 rounded-lg ${state.ui.m2Status === s ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}">${s}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista -->
+          <div class="space-y-2.5">
+            ${list.length === 0 ? `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin preguntas para los filtros seleccionados.</div>` : list.map(q => {
+              const p = getPerson(q.personId);
+              const pr = getPriority(q.priorityId);
+              return `
+                <div onclick="openAnswerModal('${q.id}')" class="bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-xs p-4 cursor-pointer transition-all group">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="space-y-1.5 min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${areaCls(q.area)}">${esc(q.area)}</span>
+                        <span class="text-xs font-semibold text-slate-700">${esc(p ? p.name : 'Sin persona')}</span>
+                        ${pr ? `<span class="text-[10px] font-medium bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">P#${pr.rank}</span>` : ''}
+                        <span class="text-[11px] text-slate-400">· ${esc(q.createdAt)}</span>
+                      </div>
+                      <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-700">${esc(q.topic)}</h3>
+                      <p class="text-xs text-slate-600 leading-relaxed">${esc(q.question)}</p>
+                      ${q.status === 'Respondida' && q.answer ? `<div class="mt-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900"><strong>Indexada en M1:</strong> ${esc(q.answer)}</div>` : ''}
+                    </div>
+                    <div class="flex flex-col items-end gap-1.5 shrink-0">
+                      <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${q.status === 'Respondida' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">${esc(q.status)}</span>
+                      <span class="text-[11px] font-semibold text-indigo-600">${q.status === 'Respondida' ? 'Editar' : 'Responder →'}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. MÓDULO 3: PRIORIDADES ESTRATÉGICAS
+    // -------------------------------------------------------------------------
+    function renderM3() {
+      const isMob = state.viewMode === 'mobile';
+      return `
+        <div class="space-y-4 fade-in">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Módulo 3</span>
+            <h1 class="${isMob ? 'text-xl' : 'text-2xl'} font-bold text-slate-900">Prioridades Estratégicas</h1>
+            <p class="text-xs text-slate-500">Usa ↑ / ↓ para cambiar el orden del foco ejecutivo y haz clic en Impacto o Urgencia (H/M/L) para ajustar su nivel.</p>
+          </div>
+
+          <!-- Formulario rápido -->
+          <form onsubmit="addQuickPriority(event)" class="bg-white rounded-2xl border border-slate-200 p-3.5 grid ${isMob ? 'grid-cols-1' : 'grid-cols-12'} gap-2 items-center">
+            <input id="fp-title" type="text" required placeholder="Nueva iniciativa estratégica..." class="${isMob ? '' : 'col-span-4'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" />
+            <input id="fp-desc" type="text" required placeholder="Resultado o impacto esperado..." class="${isMob ? '' : 'col-span-4'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" />
+            <select id="fp-imp" class="${isMob ? '' : 'col-span-1'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2 py-2"><option value="H">Imp: H</option><option value="M">Imp: M</option><option value="L">Imp: L</option></select>
+            <select id="fp-urg" class="${isMob ? '' : 'col-span-1'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2 py-2"><option value="H">Urg: H</option><option value="M" selected>Urg: M</option><option value="L">Urg: L</option></select>
+            <button type="submit" class="${isMob ? '' : 'col-span-2'} text-xs font-semibold bg-slate-900 hover:bg-indigo-600 text-white py-2 px-3 rounded-xl transition-colors">+ Agregar</button>
+          </form>
+
+          <div class="space-y-3">
+            ${state.priorities.map((p, idx) => {
+              const qCnt = state.questions.filter(x => x.priorityId === p.id && x.status === 'Abierta').length;
+              const tCnt = state.tasks.filter(x => x.priorityId === p.id && !x.completed).length;
+              const dCnt = state.delegated.filter(x => x.priorityId === p.id && x.semaphore !== 'Completado').length;
+              return `
+                <div class="bg-white rounded-2xl border ${idx < 3 ? 'border-indigo-200/80 shadow-xs' : 'border-slate-200'} p-4 flex ${isMob ? 'flex-col gap-3' : 'items-center gap-4'}">
+                  <div class="flex items-center gap-2.5 shrink-0">
+                    <div class="flex flex-col gap-1">
+                      <button onclick="movePriority(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded-lg border border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 disabled:opacity-30" title="Subir prioridad"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+                      <button onclick="movePriority(${idx}, 1)" ${idx === state.priorities.length - 1 ? 'disabled' : ''} class="p-1 rounded-lg border border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 disabled:opacity-30" title="Bajar prioridad"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl ${idx < 3 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'} font-bold text-sm flex items-center justify-center">#${idx + 1}</div>
+                  </div>
+
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="text-sm font-bold text-slate-900">${esc(p.title)}</h3>
+                      ${idx < 3 ? '<span class="text-[10px] font-bold uppercase bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">Top 3 Foco</span>' : ''}
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">${esc(p.description)}</p>
+                    <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-slate-500">
+                      <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">Alineación:</span>
+                      <span>${qCnt} preguntas (M2)</span>·<span>${tCnt} pendientes (M4)</span>·<span>${dCnt} delegados (M5)</span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0 ${isMob ? 'pt-2 border-t border-slate-100' : ''}">
+                    <button onclick="cyclePriorityLevel('${p.id}','impact')" class="px-3 py-2 rounded-xl border text-xs font-bold transition-colors ${hmlCls(p.impact)}">Impacto: ${p.impact}</button>
+                    <button onclick="cyclePriorityLevel('${p.id}','urgency')" class="px-3 py-2 rounded-xl border text-xs font-bold transition-colors ${hmlCls(p.urgency)}">Urgencia: ${p.urgency}</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. MÓDULO 4: MIS PENDIENTES
+    // -------------------------------------------------------------------------
+    function renderM4() {
+      const isMob = state.viewMode === 'mobile';
+      const list = state.tasks.filter(t => {
+        const doneOk = state.ui.m4ShowDone ? true : !t.completed;
+        const critOk = !state.ui.m4CriticalOnly || (t.priority === 'Alta' || t.isCriticalDate);
+        return doneOk && critOk;
+      });
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Módulo 4</span>
+            <h1 class="${isMob ? 'text-xl' : 'text-2xl'} font-bold text-slate-900">Mis Pendientes</h1>
+            <p class="text-xs text-slate-500">Enfócate en lo crítico o pulsa <strong>“Delegar →”</strong> para traspasar una tarea al Módulo 5.</p>
+          </div>
+
+          <!-- Formulario rápido -->
+          <form onsubmit="addQuickTask(event)" class="bg-white rounded-2xl border border-slate-200 p-3.5 grid ${isMob ? 'grid-cols-1' : 'grid-cols-12'} gap-2 items-center">
+            <input id="ft-title" type="text" required placeholder="Nuevo pendiente propio..." class="${isMob ? '' : 'col-span-5'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" />
+            <input id="ft-date" type="text" required value="${esc(fmtShortDate(0))}" class="${isMob ? '' : 'col-span-2'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <select id="ft-prio" class="${isMob ? '' : 'col-span-2'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2"><option>Alta</option><option selected>Media</option><option>Baja</option></select>
+            <select id="ft-per" class="${isMob ? '' : 'col-span-2'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">
+              <option value="">Persona (opc.)</option>
+              ${state.people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+            </select>
+            <button type="submit" class="${isMob ? '' : 'col-span-1'} text-xs font-semibold bg-slate-900 hover:bg-indigo-600 text-white py-2 px-3 rounded-xl">+ Crear</button>
+          </form>
+
+          <!-- Filtros -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+            <button onclick="toggleM4Critical()" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors ${state.ui.m4CriticalOnly ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'}">
+              <i data-lucide="flame" class="w-3.5 h-3.5"></i> Solo foco crítico
+            </button>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" ${state.ui.m4ShowDone ? 'checked' : ''} onchange="toggleM4ShowDone()" class="rounded border-slate-300 text-indigo-600" />
+              Mostrar completados
+            </label>
+          </div>
+
+          <div class="space-y-2.5">
+            ${list.length === 0 ? `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin pendientes en esta vista.</div>` : list.map(t => {
+              const p = getPerson(t.personId);
+              const pCls = t.priority === 'Alta' ? 'bg-rose-50 text-rose-700 border-rose-200' : t.priority === 'Media' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200';
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 flex ${isMob ? 'flex-col gap-3' : 'items-center justify-between gap-4'} ${t.completed ? 'opacity-60' : ''}">
+                  <div class="flex items-start gap-3 flex-1 min-w-0">
+                    <button onclick="toggleTaskDone('${t.id}')" class="mt-0.5 text-slate-400 hover:text-emerald-600 shrink-0">
+                      <i data-lucide="${t.completed ? 'check-circle-2' : 'circle'}" class="w-5 h-5 ${t.completed ? 'text-emerald-600' : ''}"></i>
+                    </button>
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold ${t.completed ? 'line-through text-slate-400' : 'text-slate-900'}">${esc(t.title)}</p>
+                      <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${pCls}">${esc(t.priority)}</span>
+                        <span class="text-[11px] font-semibold ${t.isCriticalDate ? 'text-rose-600' : 'text-slate-500'}">📅 ${esc(t.dueDate)}</span>
+                        ${p ? `<button onclick="openPerson360('${p.id}')" class="text-[11px] bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 px-2 py-0.5 rounded-full">👤 ${esc(p.name)}</button>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  ${!t.completed ? `
+                    <button onclick="openDelegateModal('${t.id}')" class="inline-flex items-center justify-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200 px-3 py-2 rounded-xl transition-colors shrink-0">
+                      Delegar →
+                    </button>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. MÓDULO 5: ASUNTOS DELEGADOS
+    // -------------------------------------------------------------------------
+    function renderM5() {
+      const isMob = state.viewMode === 'mobile';
+      const list = state.delegated.filter(d => state.ui.m5OwnerId === 'Todos' || d.personId === state.ui.m5OwnerId);
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Módulo 5</span>
+            <h1 class="${isMob ? 'text-xl' : 'text-2xl'} font-bold text-slate-900">Asuntos Delegados</h1>
+            <p class="text-xs text-slate-500">Control de entregables, fechas de check-in intermedio y seguimiento en 1 clic por correo o WhatsApp.</p>
+          </div>
+
+          <!-- Formulario rápido -->
+          <form onsubmit="addQuickDelegated(event)" class="bg-white rounded-2xl border border-slate-200 p-3.5 grid ${isMob ? 'grid-cols-1' : 'grid-cols-12'} gap-2 items-center">
+            <input id="fd-task" type="text" required placeholder="Tarea o entregable delegado..." class="${isMob ? '' : 'col-span-4'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" />
+            <select id="fd-per" class="${isMob ? '' : 'col-span-3'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">
+              ${state.people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+            </select>
+            <input id="fd-due" type="text" required value="${esc(fmtShortDate(4))}" placeholder="Fecha límite" class="${isMob ? '' : 'col-span-2'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2" />
+            <input id="fd-chk" type="text" required value="${esc(fmtShortDate(2))}" placeholder="Check-in" class="${isMob ? '' : 'col-span-2'} text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2" />
+            <button type="submit" class="${isMob ? '' : 'col-span-1'} text-xs font-semibold bg-slate-900 hover:bg-indigo-600 text-white py-2 px-3 rounded-xl">+ Crear</button>
+          </form>
+
+          <!-- Filtro por Responsable -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-500">Responsable:</span>
+              <select onchange="setM5Owner(this.value)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+                <option value="Todos">Todos (${state.delegated.length})</option>
+                ${state.people.map(p => `<option value="${p.id}" ${state.ui.m5OwnerId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+              </select>
+            </div>
+            <span class="text-[11px] text-slate-400">Haz clic en el semáforo para actualizar estado</span>
+          </div>
+
+          ${isMob ? `
+            <div class="space-y-3">
+              ${list.map(d => {
+                const p = getPerson(d.personId);
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <button onclick="${p ? `openPerson360('${p.id}')` : ''}" class="text-xs font-bold text-indigo-700 hover:underline">${esc(p ? p.name : 'Responsable')}</button>
+                      <button onclick="cycleDelegatedSem('${d.id}')" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${semCls(d.semaphore)}">${esc(d.semaphore)}</button>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-900 ${d.semaphore === 'Completado' ? 'line-through text-slate-400' : ''}">${esc(d.task)}</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                      <span>Límite: <strong>${esc(d.dueDate)}</strong> · Check-in: ${esc(d.checkinDate)}</span>
+                      <button onclick="openFollowupModal('${d.id}')" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">Seguimiento</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
+                    <tr>
+                      <th class="px-5 py-3">Tarea delegada</th>
+                      <th class="px-4 py-3">Responsable</th>
+                      <th class="px-4 py-3">Check-in</th>
+                      <th class="px-4 py-3">Fecha límite</th>
+                      <th class="px-4 py-3">Semáforo</th>
+                      <th class="px-5 py-3 text-right">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${list.map(d => {
+                      const p = getPerson(d.personId);
+                      return `
+                        <tr class="hover:bg-slate-50/70">
+                          <td class="px-5 py-3.5 max-w-md font-semibold text-slate-900 ${d.semaphore === 'Completado' ? 'line-through text-slate-400' : ''}">${esc(d.task)}</td>
+                          <td class="px-4 py-3.5 whitespace-nowrap">
+                            ${p ? `<button onclick="openPerson360('${p.id}')" class="font-semibold text-indigo-700 hover:underline">${esc(p.name)}</button>` : '—'}
+                          </td>
+                          <td class="px-4 py-3.5 whitespace-nowrap text-slate-500">${esc(d.checkinDate)}</td>
+                          <td class="px-4 py-3.5 whitespace-nowrap font-semibold text-slate-800">${esc(d.dueDate)}</td>
+                          <td class="px-4 py-3.5 whitespace-nowrap">
+                            <button onclick="cycleDelegatedSem('${d.id}')" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${semCls(d.semaphore)}">${esc(d.semaphore)}</button>
+                          </td>
+                          <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openFollowupModal('${d.id}')" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200 px-3 py-1.5 rounded-xl transition-colors">
+                              <i data-lucide="mail" class="w-3.5 h-3.5"></i> Seguimiento
+                            </button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. MÓDULO 6: QUIÉN ES QUIÉN (PERSONAS, CUMPLEAÑOS Y RECORDATORIOS)
+    // -------------------------------------------------------------------------
+    function renderM6() {
+      const isMob = state.viewMode === 'mobile';
+      const cats = ['Todas', 'Reporte directo', 'Junta Directiva', 'Proveedor', 'Cliente', 'Equipo/Soporte'];
+      const q = norm(state.ui.m6Search.trim());
+
+      const matches = state.people
+        .filter(p => state.ui.m6Category === 'Todas' || p.category === state.ui.m6Category)
+        .map(p => {
+          if (!q) return { p, why: null };
+          const fields = [
+            { label: 'Nombre', text: p.name },
+            { label: 'Descriptor/Apodo', text: p.aliases },
+            { label: 'Área/Empresa', text: p.orgArea },
+            { label: 'Dato personal', text: p.facts.join(' · ') },
+            { label: 'Historial', text: p.history.map(h => h.note).join(' · ') }
+          ];
+          const found = fields.find(f => norm(f.text).includes(q));
+          if (found) return { p, why: `${found.label}: “${found.text.slice(0, 65)}${found.text.length > 65 ? '…' : ''}”` };
+          const tokens = q.split(/\s+/).filter(w => w.length >= 2);
+          const all = norm(fields.map(f => f.text).join(' '));
+          if (tokens.length && tokens.every(t => all.includes(t))) return { p, why: `Coincidencia semántica con “${state.ui.m6Search.trim()}”` };
+          return null;
+        })
+        .filter(Boolean);
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Módulo 6 · Memoria Relacional</span>
+              <h1 class="${isMob ? 'text-xl' : 'text-2xl'} font-bold text-slate-900">Quién es Quién</h1>
+              <p class="text-xs text-slate-500">Busca por nombre, apodo o cualquier rasgo (“café”, “clínica”). Haz clic para abrir la Vista 360°.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openModal('csvImport')" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-2 rounded-xl">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Cargar cumpleaños (CSV)
+              </button>
+              <button onclick="openModal('newReminder')" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-2 rounded-xl">
+                <i data-lucide="bell-plus" class="w-4 h-4"></i> + Nuevo Recordatorio
+              </button>
+              <button onclick="openModal('newPerson')" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-indigo-600 text-white px-3 py-2 rounded-xl">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> + Nueva Persona
+              </button>
+            </div>
+          </div>
+
+          <!-- Buscador por descriptores + categorías -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 focus-within:border-indigo-500 focus-within:bg-white rounded-xl px-3 py-2">
+              <i data-lucide="search" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+              <input type="text" value="${esc(state.ui.m6Search)}" oninput="setM6Search(this.value)" placeholder="Buscar por nombre, apodo o detalle: ej. 'café', 'clínica', 'ciclismo', 'junta'..." class="flex-1 bg-transparent text-xs sm:text-sm focus:outline-none" />
+              ${state.ui.m6Search ? `<button onclick="setM6Search('')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${cats.map(cat => `<button onclick="setM6Category('${cat}')" class="text-xs font-medium px-3 py-1 rounded-xl border ${state.ui.m6Category === cat ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${cat}</button>`).join('')}
+            </div>
+          </div>
+
+          <!-- Tarjetas de Personas -->
+          <div class="grid ${isMob ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'} gap-4">
+            ${matches.length === 0 ? `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No se encontraron personas con “${esc(state.ui.m6Search)}”.</div>` : matches.map(({ p, why }) => {
+              const b = bdayBadgeInfo(p.birthday);
+              const crossCount =
+                state.questions.filter(x => x.personId === p.id && x.status === 'Abierta').length +
+                state.tasks.filter(x => x.personId === p.id && !x.completed).length +
+                state.delegated.filter(x => x.personId === p.id && x.semaphore !== 'Completado').length;
+              const initials = p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+              return `
+                <div onclick="openPerson360('${p.id}')" class="bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md p-4 cursor-pointer transition-all flex flex-col justify-between gap-3">
+                  <div class="space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0">${esc(initials)}</div>
+                        <div class="min-w-0">
+                          <h3 class="text-sm font-bold text-slate-900 truncate">${esc(p.name)}</h3>
+                          <p class="text-[11px] text-slate-500 truncate">${esc(p.orgArea)}</p>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${b.cls}">🎂 ${esc(b.text)}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${catCls(p.category)}">${esc(p.category)}</span>
+                      ${p.aliases ? `<span class="text-[10px] text-slate-500 italic truncate max-w-[190px]">“${esc(p.aliases)}”</span>` : ''}
+                    </div>
+                    ${why ? `<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>Coincidencia:</strong> ${esc(why)}</div>` : ''}
+                    <ul class="space-y-1 text-xs text-slate-700">
+                      ${p.facts.slice(0, 2).map(f => `<li class="line-clamp-1">• ${esc(f)}</li>`).join('')}
+                    </ul>
+                  </div>
+                  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-500">${crossCount} ítems en M2/M4/M5</span>
+                    <span class="font-semibold text-indigo-600">Vista 360° →</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 14. VISTA ESPECIAL: /briefing-agente (INSTINCT 6:30 AM)
+    // -------------------------------------------------------------------------
+    function buildBriefingContent() {
+      const top3 = state.priorities.slice(0, 3);
+      const critT = state.tasks.filter(t => !t.completed && (t.priority === 'Alta' || t.isCriticalDate));
+      const alertD = state.delegated.filter(d => d.semaphore === 'Vencido' || d.semaphore === 'Próximo');
+      const bdays = getUpcomingBirthdays(3);
+      const rems = state.personReminders.filter(r => !r.done);
+      const openQ = state.questions.filter(q => q.status === 'Abierta').slice(0, 4);
+
+      const wa = [
+        `☀️ *Briefing Ejecutivo — ${todayHeaderLabel()} (6:30 AM)*`,
+        `_Leído automáticamente desde /briefing-agente (Vault Login)_`,
+        ``,
+        `🎯 *TOP 3 PRIORIDADES ESTRATÉGICAS (M3)*`,
+        ...top3.map((p, i) => `${i + 1}. ${p.title} [Imp:${p.impact} / Urg:${p.urgency}]`),
+        ``,
+        `🔥 *PENDIENTES CRÍTICOS DE HOY (M4 · ${critT.length})*`,
+        ...(critT.length ? critT.map(t => `• ${t.title} (${t.dueDate})`) : ['• Sin pendientes críticos hoy.']),
+        ``,
+        `⏳ *DELEGADOS VENCIDOS / PRÓXIMOS (M5 · ${alertD.length})*`,
+        ...(alertD.length ? alertD.map(d => `• [${d.semaphore.toUpperCase()}] ${getPerson(d.personId)?.name || ''}: ${d.task} (${d.dueDate})`) : ['• Equipo al día.']),
+        ``,
+        `🎂 *CUMPLEAÑOS Y RECORDATORIOS DE PERSONAS (M6)*`,
+        ...(bdays.length ? bdays.map(b => `• Cumpleaños ${b.days === 0 ? 'HOY' : b.days === 1 ? 'MAÑANA' : 'en ' + b.days + ' días'}: *${b.person.name}* (${b.person.orgArea})${b.person.facts[0] ? ' — ' + b.person.facts[0] : ''}`) : ['• Sin cumpleaños en los próximos 3 días.']),
+        ...rems.map(r => `• Recordatorio (${r.date}): *${getPerson(r.personId)?.name || ''}* — ${r.reason}`),
+        ``,
+        `❓ *PREGUNTAS CLAVE ABIERTAS (M2 · ${openQ.length})*`,
+        ...openQ.map(q => `• [${q.area} · ${getPerson(q.personId)?.name?.split(' ')[0] || ''}] ${q.topic}`),
+        ``,
+        `💬 _Respóndeme aquí si quieres consultar a alguien ("¿qué tengo con José?") o guardar una nota nueva._`
+      ].join('\n');
+
+      return { top3, critT, alertD, bdays, rems, openQ, wa };
+    }
+
+    function renderBriefing() {
+      const isMob = state.viewMode === 'mobile';
+      const b = buildBriefingContent();
+
+      const semanticPanel = `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+            <span class="text-xs font-mono flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>GET /briefing-agente</span>
+            <span class="text-[10px] bg-white/10 text-slate-200 px-2 py-0.5 rounded-full">Lectura agente en 3 seg</span>
+          </div>
+          <div class="p-4 font-mono text-[11px] leading-relaxed text-slate-800 space-y-3 bg-slate-50/70 max-h-[540px] overflow-y-auto">
+            <div>
+              <p class="font-bold text-indigo-700"># TOP_3_PRIORIDADES_M3</p>
+              ${b.top3.map((p, i) => `<p class="pl-2">${i + 1}. ${esc(p.title)} | Impacto=${p.impact} Urgencia=${p.urgency}</p>`).join('')}
+            </div>
+            <div>
+              <p class="font-bold text-amber-700"># PENDIENTES_CRITICOS_M4</p>
+              ${b.critT.map(t => `<p class="pl-2">- [${esc(t.dueDate)}] ${esc(t.title)} (${esc(t.priority)})</p>`).join('') || '<p class="pl-2">- Ninguno</p>'}
+            </div>
+            <div>
+              <p class="font-bold text-rose-700"># DELEGADOS_ALERTA_M5</p>
+              ${b.alertD.map(d => `<p class="pl-2">- [${esc(d.semaphore)}] ${esc(getPerson(d.personId)?.name)}: ${esc(d.task)} (${esc(d.dueDate)})</p>`).join('') || '<p class="pl-2">- Ninguno</p>'}
+            </div>
+            <div>
+              <p class="font-bold text-purple-700"># PERSONAS_CUMPLEANOS_Y_RECORDATORIOS_M6</p>
+              ${b.bdays.map(x => `<p class="pl-2">- CUMPLEAÑOS (${x.days === 0 ? 'HOY' : '+' + x.days + 'd'}): ${esc(x.person.name)} (${esc(x.person.birthday)}) | ${esc(x.person.facts[0] || '')}</p>`).join('')}
+              ${b.rems.map(r => `<p class="pl-2">- RECORDATORIO (${esc(r.date)}): ${esc(getPerson(r.personId)?.name)} -> ${esc(r.reason)}</p>`).join('')}
+            </div>
+            <div>
+              <p class="font-bold text-sky-700"># PREGUNTAS_ABIERTAS_M2</p>
+              ${b.openQ.map(q => `<p class="pl-2">- [${esc(q.area)}] ${esc(getPerson(q.personId)?.name)}: ${esc(q.topic)}</p>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const waPanel = `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs flex flex-col">
+          <div class="px-4 py-3 bg-[#075E54] text-white flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-emerald-400/20 border border-emerald-300/40 flex items-center justify-center font-bold text-xs">IN</div>
+              <div>
+                <p class="text-xs font-bold leading-tight">Instinct · Agente Ejecutivo</p>
+                <p class="text-[10px] text-emerald-200">WhatsApp diario · 6:30 AM</p>
+              </div>
+            </div>
+            <button onclick="copyBriefingWA()" class="text-[11px] font-semibold bg-emerald-500 hover:bg-emerald-400 text-white px-2.5 py-1.5 rounded-lg">Copiar WhatsApp</button>
+          </div>
+          <div class="wa-canvas p-4 flex-1 max-h-[540px] overflow-y-auto">
+            <div class="bg-white rounded-2xl rounded-tl-xs shadow-xs p-3.5 text-xs text-slate-800 whitespace-pre-line leading-relaxed border border-slate-200/80">
+              ${esc(b.wa).replace(/\*([^*]+)\*/g, '<strong>$1</strong>').replace(/_([^_]+)_/g, '<em class="text-slate-500">$1</em>')}
+              <div class="text-right text-[10px] text-slate-400 mt-2">6:30 AM ✓✓</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Vista Especial · Instinct</span>
+              <h1 class="${isMob ? 'text-xl' : 'text-2xl'} font-bold text-slate-900">/briefing-agente (6:30 AM)</h1>
+              <p class="text-xs text-slate-500">Refleja en tiempo real tus cambios en M1–M6 (incluyendo cumpleaños importados y recordatorios).</p>
+            </div>
+            ${isMob ? `
+              <div class="inline-flex bg-slate-200/80 p-1 rounded-xl w-full">
+                <button onclick="setBriefingMobTab('whatsapp')" class="flex-1 text-xs font-semibold py-1.5 rounded-lg ${state.ui.briefingMobTab === 'whatsapp' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600'}">WhatsApp 6:30 AM</button>
+                <button onclick="setBriefingMobTab('semantic')" class="flex-1 text-xs font-semibold py-1.5 rounded-lg ${state.ui.briefingMobTab === 'semantic' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}">Texto /briefing-agente</button>
+              </div>
+            ` : ''}
+          </div>
+          ${isMob ? (state.ui.briefingMobTab === 'whatsapp' ? waPanel : semanticPanel) : `<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">${semanticPanel}${waPanel}</div>`}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 15. MODALES INTERACTIVOS (FICHA 360°, RESPONDER M2, DELEGAR, SEGUIMIENTO, CSV)
+    // -------------------------------------------------------------------------
+    function renderModal() {
+      const m = state.ui.modal;
+      if (!m) return '';
+      const isMob = state.viewMode === 'mobile';
+      const wrapPos = isMob ? 'absolute inset-0 z-40' : 'fixed inset-0 z-40';
+      let box = '';
+
+      if (m.type === 'person360') {
+        const p = getPerson(m.personId);
+        if (!p) return '';
+        const b = bdayBadgeInfo(p.birthday);
+        const pQ = state.questions.filter(x => x.personId === p.id && x.status === 'Abierta');
+        const pT = state.tasks.filter(x => x.personId === p.id && !x.completed);
+        const pD = state.delegated.filter(x => x.personId === p.id && x.semaphore !== 'Completado');
+        const pR = state.personReminders.filter(x => x.personId === p.id);
+
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base font-bold text-slate-900">${esc(p.name)}</h3>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${catCls(p.category)}">${esc(p.category)}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${b.cls}">🎂 ${esc(b.text)}</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${esc(p.orgArea)} · <span class="italic">Descriptor: ${esc(p.aliases || '—')}</span></p>
+              </div>
+              <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5 text-xs">
+              <!-- Datos clave + Timeline -->
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h4 class="font-bold text-slate-900 uppercase tracking-wider text-[11px]">Datos Personales e Historial</h4>
+                  <button onclick="openWarmMessageModal('${p.id}', 'Saludo personal')" class="text-[11px] font-semibold text-indigo-600 hover:underline">Generar mensaje →</button>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${p.facts.map(f => `<span class="bg-indigo-50 text-indigo-900 border border-indigo-200 px-2.5 py-1 rounded-lg">💡 ${esc(f)}</span>`).join('')}
+                </div>
+                <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-1.5">
+                  ${p.history.map(h => `<p class="text-slate-700"><strong class="text-slate-900">${esc(h.date)}:</strong> ${esc(h.note)}</p>`).join('') || '<p class="text-slate-400">Sin interacciones aún.</p>'}
+                </div>
+                <form onsubmit="addPersonNote(event, '${p.id}')" class="flex gap-2">
+                  <input id="p360-note" type="text" required placeholder="+ Agregar nota o dato personal al instante..." class="flex-1 text-xs border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" />
+                  <button type="submit" class="text-xs font-semibold bg-slate-900 hover:bg-indigo-600 text-white px-3.5 py-2 rounded-xl">Guardar</button>
+                </form>
+              </div>
+
+              <!-- Recordatorios Relacionales -->
+              <div class="space-y-2 pt-3 border-t border-slate-200">
+                <h4 class="font-bold text-slate-900 uppercase tracking-wider text-[11px]">Recordatorios Relacionales (${pR.filter(r => !r.done).length} activos)</h4>
+                ${pR.map(r => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${r.done ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-amber-50/50 border-amber-200'}">
+                    <div>
+                      <p class="font-semibold text-slate-900 ${r.done ? 'line-through' : ''}">${esc(r.reason)}</p>
+                      <p class="text-[11px] text-slate-500">${esc(r.date)} · ${esc(r.recurrence)} · Aviso ${r.advanceDays}d antes</p>
+                    </div>
+                    ${!r.done ? `<button onclick="markReminderDone('${r.id}', true)" class="text-[11px] font-semibold bg-emerald-600 text-white px-2.5 py-1 rounded-lg shrink-0">✓ Hecho</button>` : '<span class="text-[10px] font-semibold text-emerald-700">Hecho</span>'}
+                  </div>
+                `).join('') || '<p class="text-slate-400">Sin recordatorios específicos.</p>'}
+              </div>
+
+              <!-- Cruce Automático 360° (M2, M4, M5) -->
+              <div class="space-y-2 pt-3 border-t border-slate-200">
+                <h4 class="font-bold text-slate-900 uppercase tracking-wider text-[11px]">Cruce Automático 1-a-1 (M2 · M4 · M5)</h4>
+                <div class="grid ${isMob ? 'grid-cols-1' : 'grid-cols-3'} gap-2.5">
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <p class="font-bold text-indigo-700">M2 · Preguntas (${pQ.length})</p>
+                    ${pQ.map(x => `<p class="text-[11px] text-slate-700">• ${esc(x.topic)}</p>`).join('') || '<p class="text-[11px] text-slate-400">Ninguna abierta</p>'}
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <p class="font-bold text-amber-700">M4 · Pendientes (${pT.length})</p>
+                    ${pT.map(x => `<p class="text-[11px] text-slate-700">• ${esc(x.title)}</p>`).join('') || '<p class="text-[11px] text-slate-400">Ninguno abierto</p>'}
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <p class="font-bold text-rose-700">M5 · Delegados (${pD.length})</p>
+                    ${pD.map(x => `<p class="text-[11px] text-slate-700">• [${esc(x.semaphore)}] ${esc(x.task)}</p>`).join('') || '<p class="text-[11px] text-slate-400">Ninguno activo</p>'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (m.type === 'answerQ') {
+        const q = state.questions.find(x => x.id === m.questionId);
+        if (!q) return '';
+        const p = getPerson(q.personId);
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${areaCls(q.area)}">${esc(q.area)}</span>
+                <span class="text-xs font-semibold text-slate-700">${esc(p ? p.name : '')}</span>
+              </div>
+              <button onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="saveAnswerM2(event, '${q.id}')" class="p-5 space-y-4 text-xs">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">${esc(q.topic)}</h3>
+                <p class="mt-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">${esc(q.question)}</p>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-800 mb-1">Respuesta recibida</label>
+                <textarea id="ans-m2-ta" rows="4" required placeholder="Escribe o dicta con Wispr Flow la respuesta..." class="w-full border border-slate-300 rounded-xl p-3 focus:outline-none focus:border-indigo-500">${esc(q.answer || '')}</textarea>
+                <p class="text-[11px] text-indigo-600 mt-1.5">✨ Al guardar, se agrega automáticamente a <strong>M1 · Aprendidas desde M2</strong>.</p>
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal()" class="px-3 py-2 text-slate-600 font-semibold">Cancelar</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Guardar e indexar en M1</button>
+              </div>
+            </form>
+          </div>
+        `;
+      } else if (m.type === 'delegate') {
+        const t = state.tasks.find(x => x.id === m.taskId);
+        if (!t) return '';
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Delegar Pendiente al Módulo 5</h3>
+              <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="confirmDelegate(event, '${t.id}')" class="p-5 space-y-3 text-xs">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800">${esc(t.title)}</div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Responsable</label>
+                <select id="dlg-per" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
+                  ${state.people.map(p => `<option value="${p.id}" ${t.personId === p.id ? 'selected' : ''}>${esc(p.name)} — ${esc(p.orgArea)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block font-semibold text-slate-700 mb-1">Fecha límite</label><input id="dlg-due" type="text" required value="${esc(t.dueDate)}" class="w-full border border-slate-300 rounded-xl px-3 py-2" /></div>
+                <div><label class="block font-semibold text-slate-700 mb-1">Check-in intermedio</label><input id="dlg-chk" type="text" required value="${esc(fmtShortDate(1))}" class="w-full border border-slate-300 rounded-xl px-3 py-2" /></div>
+              </div>
+              <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeModal()" class="px-3 py-2 text-slate-600 font-semibold">Cancelar</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Mover a M5 →</button>
+              </div>
+            </form>
+          </div>
+        `;
+      } else if (m.type === 'followup') {
+        const d = state.delegated.find(x => x.id === m.delegatedId);
+        if (!d) return '';
+        const p = getPerson(d.personId);
+        const first = p ? p.name.split(' ')[0] : 'equipo';
+        const emailDraft = `Asunto: Seguimiento — ${d.task}\n\nHola ${first},\n\nTe escribo para confirmar cómo avanzamos con "${d.task}" (fecha acordada: ${d.dueDate}). ¿Me confirmas el estatus actual y si necesitas alguna decisión de mi parte para cerrarlo a tiempo?\n\nMuchas gracias,\nUn abrazo.`;
+        const waDraft = `Hola ${first}, ¿cómo vas? Paso por aquí para validar cómo vamos con "${d.task}" (meta: ${d.dueDate}). Avísame si necesitas apoyo o visto bueno de mi parte. ¡Gracias!`;
+        const ch = m.channel || 'email';
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Seguimiento — ${esc(p ? p.name : '')}</h3>
+                <p class="text-[11px] text-slate-500">Meta: ${esc(d.dueDate)} · Estado: ${esc(d.semaphore)}</p>
+              </div>
+              <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <div class="flex bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchFollowupChannel('email')" class="flex-1 py-1.5 rounded-lg font-semibold ${ch === 'email' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}">Correo ejecutivo</button>
+                <button onclick="switchFollowupChannel('wa')" class="flex-1 py-1.5 rounded-lg font-semibold ${ch === 'wa' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600'}">WhatsApp corto</button>
+              </div>
+              <textarea id="fu-ta" rows="6" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">${esc(ch === 'email' ? emailDraft : waDraft)}</textarea>
+              <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-3 py-2 text-slate-600 font-semibold">Cerrar</button>
+                <button onclick="copyEl('fu-ta')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-semibold"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar borrador</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (m.type === 'warmMsg') {
+        const p = getPerson(m.personId);
+        if (!p) return '';
+        const first = p.name.split(' ')[0];
+        const fact = p.facts[0] ? ` (${p.facts[0].toLowerCase()})` : '';
+        const isBday = norm(m.context).includes('cumple');
+        const msg = isBday
+          ? `¡Hola ${first}, muy feliz cumpleaños! 🎉\n\nTe deseo un día excelente rodeado de tu familia y un gran año nuevo lleno de salud y éxitos.${p.facts[0] ? ` Ojalá puedas celebrarlo disfrutando de lo que te gusta${fact}.` : ''}\n\nUn fuerte abrazo.`
+          : `Hola ${first}, ¿cómo estás?\n\nQuería saludarte y saber cómo va todo con: ${m.context}.${p.facts[0] ? ` Espero que todo marche muy bien por casa${fact}.` : ''}\n\n¡Un abrazo y excelente día!`;
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Mensaje Personalizado — ${esc(p.name)}</h3>
+                <p class="text-[11px] text-slate-500">Enriquecido con su perfil en Quién es Quién (M6)</p>
+              </div>
+              <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <textarea id="warm-ta" rows="6" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">${esc(msg)}</textarea>
+              <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-3 py-2 text-slate-600 font-semibold">Cerrar</button>
+                <button onclick="copyEl('warm-ta')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar mensaje</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (m.type === 'csvImport') {
+        const preview = state.ui.csvPreview;
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Cargar Cumpleaños (CSV)</h3>
+                <p class="text-[11px] text-slate-500">Columnas: Nombre,Categoría,Área/Empresa,Cumpleaños(DD/MM),Nota</p>
+              </div>
+              <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50/70 border border-indigo-200 p-3.5 rounded-xl">
+                <label class="inline-flex items-center gap-1.5 font-semibold text-indigo-700 cursor-pointer bg-white border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-50">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Subir archivo .csv
+                  <input type="file" accept=".csv,.txt" onchange="handleCsvFile(event)" class="hidden" />
+                </label>
+                <button onclick="simulateCsvBulk()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3 py-1.5 rounded-lg">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Simular carga masiva (5 personas)
+                </button>
+              </div>
+
+              ${preview && preview.length ? `
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="bg-slate-50 px-3 py-2 font-bold text-slate-700 border-b border-slate-200">Vista previa lista para importar (${preview.length} registros)</div>
+                  <div class="max-h-52 overflow-y-auto divide-y divide-slate-100">
+                    ${preview.map(r => `
+                      <div class="px-3 py-2 flex items-center justify-between gap-2">
+                        <div>
+                          <p class="font-semibold text-slate-900">${esc(r.name)} <span class="text-[10px] font-normal text-slate-500">· ${esc(r.category)} (${esc(r.orgArea)})</span></p>
+                          <p class="text-[11px] text-slate-500">${esc(r.note)}</p>
+                        </div>
+                        <span class="text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full shrink-0">🎂 ${esc(r.birthday)}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : '<p class="text-center text-slate-400 py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">Sube un archivo CSV o pulsa “Simular carga masiva (5 personas)” para ver la vista previa.</p>'}
+
+              <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-3 py-2 text-slate-600 font-semibold">Cancelar</button>
+                <button onclick="confirmCsvImport()" ${!preview || !preview.length ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-semibold">Confirmar e importar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (m.type === 'newPerson') {
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Nueva Persona (M6)</h3>
+              <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="submitNewPerson(event)" class="p-5 space-y-3 text-xs">
+              <input id="np-name" type="text" required placeholder="Nombre completo" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+              <input id="np-alias" type="text" placeholder="Apodo / descriptor (ej. el señor de sistemas)" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="np-cat" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white">
+                  <option>Reporte directo</option><option>Junta Directiva</option><option>Proveedor</option><option>Cliente</option><option>Equipo/Soporte</option>
+                </select>
+                <input id="np-bday" type="text" placeholder="Cumpleaños (DD/MM)" class="border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+              <input id="np-org" type="text" required placeholder="Área o Empresa" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+              <textarea id="np-fact" rows="2" placeholder="Dato personal o contexto clave..." class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+              <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-3 py-2 text-slate-500">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold">Guardar ficha</button></div>
+            </form>
+          </div>
+        `;
+      } else if (m.type === 'newReminder') {
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Nuevo Recordatorio Relacional</h3>
+              <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="submitNewReminder(event)" class="p-5 space-y-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Persona</label>
+                <select id="nr-per" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
+                  ${state.people.map(p => `<option value="${p.id}">${esc(p.name)} — ${esc(p.orgArea)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Motivo del recordatorio</label>
+                <input id="nr-reason" type="text" required placeholder="Ej: Preguntarle cómo le fue a su hija en la graduación" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div><label class="block font-semibold text-slate-700 mb-1">Fecha</label><input id="nr-date" type="text" required value="${esc(fmtShortDate(2))}" class="w-full border border-slate-300 rounded-xl px-2.5 py-2" /></div>
+                <div><label class="block font-semibold text-slate-700 mb-1">Recurrencia</label><select id="nr-rec" class="w-full border border-slate-300 rounded-xl px-2 py-2 bg-white"><option>Único</option><option>Anual</option></select></div>
+                <div><label class="block font-semibold text-slate-700 mb-1">Anticipación</label><select id="nr-adv" class="w-full border border-slate-300 rounded-xl px-2 py-2 bg-white"><option value="0">Mismo día</option><option value="1">1 día antes</option><option value="3">3 días antes</option></select></div>
+              </div>
+              <div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closeModal()" class="px-3 py-2 text-slate-500">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold">Programar</button></div>
+            </form>
+          </div>
+        `;
+      } else if (m.type === 'newDoc') {
+        box = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Subir Documento a M1</h3>
+              <button onclick="closeModal()" class="p-1 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="submitNewDoc(event)" class="p-5 space-y-3 text-xs">
+              <input id="nd-title" type="text" required placeholder="Ej: Presupuesto_2027.xlsx" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="nd-type" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white"><option>PDF</option><option>Excel</option><option>Minuta</option></select>
+                <input id="nd-cat" type="text" value="Finanzas" class="border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+              <textarea id="nd-sum" rows="3" required placeholder="Resumen ejecutivo del archivo..." class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+              <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-3 py-2 text-slate-500">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold">Guardar en M1</button></div>
+            </form>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="${wrapPos} bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 fade-in" onclick="closeModal()">
+          <div onclick="event.stopPropagation()" class="w-full flex justify-center">${box}</div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 16. RENDERIZADO PRINCIPAL (PC CON SIDEBAR / MÓVIL 390PX CON NAV INFERIOR)
+    // -------------------------------------------------------------------------
+    function getNavItems() {
+      const c = getCounts();
+      return [
+        { id: 'hoy', label: 'Hoy (Centro de Mando)', short: 'Hoy', icon: 'layout-dashboard', badge: c.humanAlerts || null },
+        { id: 'm1', label: 'M1 · Conocimiento', short: 'M1', icon: 'book-open', badge: c.m1 },
+        { id: 'm2', label: 'M2 · Preguntas', short: 'M2', icon: 'help-circle', badge: c.m2 },
+        { id: 'm3', label: 'M3 · Prioridades', short: 'M3', icon: 'target', badge: c.m3 },
+        { id: 'm4', label: 'M4 · Pendientes', short: 'M4', icon: 'check-square', badge: c.m4 },
+        { id: 'm5', label: 'M5 · Delegados', short: 'M5', icon: 'users', badge: c.m5 },
+        { id: 'm6', label: 'M6 · Quién es Quién', short: 'M6', icon: 'contact', badge: c.m6 },
+        { id: 'briefing', label: '/briefing-agente (6:30)', short: '6:30', icon: 'message-circle', badge: null }
+      ];
+    }
+
+    function renderCurrentView() {
+      switch (state.activeTab) {
+        case 'm1': return renderM1();
+        case 'm2': return renderM2();
+        case 'm3': return renderM3();
+        case 'm4': return renderM4();
+        case 'm5': return renderM5();
+        case 'm6': return renderM6();
+        case 'briefing': return renderBriefing();
+        default: return renderHoy();
+      }
+    }
+
+    function render() {
+      const stage = document.getElementById('stage');
+      const app = document.getElementById('app');
+      const isMob = state.viewMode === 'mobile';
+      const nav = getNavItems();
+
+      if (isMob) {
+        stage.className = 'min-h-screen w-full bg-slate-200/90 py-4 px-3 flex flex-col items-center justify-center';
+        app.className = 'w-full flex flex-col items-center gap-3';
+        app.innerHTML = `
+          <!-- Barra superior de control del simulador -->
+          <div class="w-full max-w-[390px] bg-white rounded-2xl border border-slate-300 px-3.5 py-2 shadow-xs flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Simulador Móvil (390px)</span>
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+              <button onclick="setViewMode('desktop')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 inline-flex items-center gap-1"><i data-lucide="monitor" class="w-3 h-3"></i>Vista PC</button>
+              <button onclick="setViewMode('mobile')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-900 text-white inline-flex items-center gap-1"><i data-lucide="smartphone" class="w-3 h-3"></i>Móvil</button>
+            </div>
+          </div>
+
+          <!-- Marco Smartphone -->
+          <div class="w-[390px] max-w-full h-[810px] max-h-[86vh] bg-slate-900 rounded-[44px] p-[11px] shadow-2xl border border-slate-700 relative">
+            <div id="mobile-screen" class="w-full h-full bg-slate-50 rounded-[34px] overflow-hidden flex flex-col relative">
+              <div class="bg-slate-900 text-white px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-semibold shrink-0">
+                <span>6:30</span>
+                <div class="w-20 h-4 bg-black/70 rounded-full"></div>
+                <span class="text-emerald-400 text-[10px]">5G · 98%</span>
+              </div>
+              <div class="bg-slate-900 text-white px-4 pb-2.5 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                  <div class="w-6 h-6 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-xs">E</div>
+                  <div>
+                    <p class="text-xs font-bold leading-none">Executive OS v2</p>
+                    <p class="text-[9px] text-slate-400">Base de datos compartida</p>
+                  </div>
+                </div>
+                <button onclick="navigateTo('briefing')" class="text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-1 rounded-lg">Instinct 6:30</button>
+              </div>
+
+              ${renderDualBar(true)}
+
+              <main class="flex-1 overflow-y-auto p-3.5 pb-6">
+                ${renderCurrentView()}
+              </main>
+
+              <!-- Navegación Inferior Móvil -->
+              <nav class="bg-white border-t border-slate-200 px-1 py-1.5 grid grid-cols-8 gap-0.5 shrink-0">
+                ${nav.map(it => {
+                  const active = state.activeTab === it.id;
+                  return `
+                    <button onclick="navigateTo('${it.id}')" class="relative flex flex-col items-center justify-center py-1 rounded-lg ${active ? 'text-indigo-600 bg-indigo-50' : 'text-slate-500'}">
+                      <i data-lucide="${it.icon}" class="w-3.5 h-3.5"></i>
+                      <span class="text-[9px] font-semibold mt-0.5 leading-none">${it.short}</span>
+                      ${it.badge ? `<span class="absolute -top-0.5 right-0.5 min-w-[13px] h-[13px] px-0.5 text-[8px] font-bold rounded-full ${active ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'} flex items-center justify-center">${it.badge}</span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </nav>
+
+              ${renderModal()}
+            </div>
+          </div>
+        `;
+      } else {
+        stage.className = 'min-h-screen w-full bg-slate-50';
+        app.className = 'min-h-screen w-full flex';
+        app.innerHTML = `
+          <!-- Sidebar Izquierda Fija (Vista PC) -->
+          <aside class="hidden md:flex w-64 bg-slate-900 text-slate-300 flex-col shrink-0 fixed inset-y-0 left-0 z-20 border-r border-slate-800">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold text-base flex items-center justify-center shadow-md">E</div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-white leading-tight">Executive OS</p>
+                <p class="text-[11px] text-slate-400 truncate">Segundo Cerebro v2</p>
+              </div>
+            </div>
+            <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+              ${nav.map(it => {
+                const active = state.activeTab === it.id;
+                const isAgent = it.id === 'briefing';
+                return `
+                  ${isAgent ? '<div class="pt-3 mt-3 border-t border-slate-800"><p class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Integración Instinct</p></div>' : ''}
+                  <button onclick="navigateTo('${it.id}')" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${active ? (isAgent ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white') : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                      <i data-lucide="${it.icon}" class="w-4 h-4 shrink-0 ${active ? 'text-white' : isAgent ? 'text-emerald-400' : 'text-slate-400'}"></i>
+                      <span class="truncate">${it.label}</span>
+                    </span>
+                    ${it.badge !== null ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${active ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'}">${it.badge}</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+            <div class="p-3.5 border-t border-slate-800">
+              <div class="text-[11px] text-slate-400 bg-slate-800/70 rounded-xl p-2.5 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <span>Base compartida PC ↔ Móvil</span>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Contenido Principal PC -->
+          <div class="flex-1 md:pl-64 flex flex-col min-h-screen min-w-0">
+            <!-- Barra Superior -->
+            <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+              <div class="flex items-center gap-2.5">
+                <div class="md:hidden w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold text-sm flex items-center justify-center">E</div>
+                <div>
+                  <p class="text-xs font-bold text-slate-900 leading-tight">Executive OS — Segundo Cerebro Gerencial (v2)</p>
+                  <p class="text-[11px] text-slate-500">Wispr Flow · Instinct 6:30 AM · 6 Módulos Conectados</p>
+                </div>
+              </div>
+
+              <!-- Interruptor Vista PC ↔ Vista Móvil -->
+              <div class="flex items-center gap-2">
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                  <button onclick="setViewMode('desktop')" class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-900 text-white inline-flex items-center gap-1.5">
+                    <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Vista PC
+                  </button>
+                  <button onclick="setViewMode('mobile')" class="text-xs font-semibold px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Vista Móvil
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <!-- Menú compacto para pantallas estrechas en modo PC -->
+            <div class="md:hidden bg-slate-900 px-3 py-2 flex items-center gap-1.5 overflow-x-auto">
+              ${nav.map(it => `<button onclick="navigateTo('${it.id}')" class="whitespace-nowrap text-[11px] font-semibold px-2.5 py-1.5 rounded-lg ${state.activeTab === it.id ? 'bg-indigo-600 text-white' : 'text-slate-300 bg-slate-800'}">${it.short}</button>`).join('')}
+            </div>
+
+            <!-- Barra Dual Persistente -->
+            ${renderDualBar(false)}
+
+            <!-- Área de Vista Enfocada -->
+            <main class="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+              ${renderCurrentView()}
+            </main>
+
+            ${renderModal()}
+          </div>
+        `;
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // 17. CONTROLADORES DE ACCIONES (100% FUNCIONALES)
+    // -------------------------------------------------------------------------
+    function navigateTo(tab) { state.activeTab = tab; render(); }
+    function setViewMode(mode) { state.viewMode = mode; render(); }
+    function setDualMode(mode) { state.dualMode = mode; if (mode === 'capturar') state.askResult = null; render(); }
+    function clearAskResult() { state.askResult = null; render(); }
+    function closeModal() { state.ui.modal = null; state.ui.csvPreview = null; render(); }
+    function openModal(type, extra = {}) { state.ui.modal = { type, ...extra }; render(); }
+    function openPerson360(personId) { state.ui.modal = { type: 'person360', personId }; render(); }
+    function openAnswerModal(questionId) { state.ui.modal = { type: 'answerQ', questionId }; render(); }
+    function openDelegateModal(taskId) { state.ui.modal = { type: 'delegate', taskId }; render(); }
+    function openFollowupModal(delegatedId) { state.ui.modal = { type: 'followup', delegatedId, channel: 'email' }; render(); }
+    function switchFollowupChannel(ch) { if (state.ui.modal) { state.ui.modal.channel = ch; render(); } }
+    function openWarmMessageModal(personId, context) { state.ui.modal = { type: 'warmMsg', personId, context }; render(); }
+    function openM1Analyst() { state.activeTab = 'm1'; state.ui.m1Tab = 'analista'; state.askResult = null; render(); }
+    function copyEl(id) { const el = document.getElementById(id); if (el) copySafe(el.value); }
+    function copyBriefingWA() { copySafe(buildBriefingContent().wa); }
+    function setBriefingMobTab(t) { state.ui.briefingMobTab = t; render(); }
+
+    // Barra dual
+    function submitDual(e) {
+      e.preventDefault();
+      const inp = document.getElementById('dual-input');
+      const val = inp ? inp.value.trim() : '';
+      if (!val) return;
+      if (state.dualMode === 'capturar') {
+        processCapture(val);
+        const inpAfter = document.getElementById('dual-input');
+        if (inpAfter) inpAfter.value = '';
+      } else {
+        processQuery360(val);
+      }
+    }
+
+    function runDemoCapture(idx) {
+      state.dualMode = 'capturar';
+      processCapture(DEMO_CAPTURES[idx]);
+    }
+
+    function runDemoQuery(idx) {
+      state.dualMode = 'preguntar';
+      processQuery360(DEMO_QUERIES[idx]);
+    }
+
+    function simulateMic() {
+      state.micSimulating = true;
+      render();
+      setTimeout(() => {
+        state.micSimulating = false;
+        const sample = DEMO_CAPTURES[Math.floor(Math.random() * DEMO_CAPTURES.length)];
+        render();
+        const inp = document.getElementById('dual-input');
+        if (inp) { inp.value = sample; inp.focus(); }
+        showToast('Dictado Wispr Flow transcrito. Pulsa <strong>Clasificar</strong> para procesar.', [], 'indigo');
+      }, 900);
+    }
+
+    // M1
+    function setM1Tab(t) { state.ui.m1Tab = t; render(); }
+    function askM1Numeric(q) { state.ui.m1QueryRes = runNumericQuery(q); render(); }
+    function submitM1Numeric(e) {
+      e.preventDefault();
+      const el = document.getElementById('m1-num-q');
+      if (el && el.value.trim()) askM1Numeric(el.value.trim());
+    }
+
+    function generateStrategicProposals() {
+      state.ui.m1Proposals = [
+        { title: 'Plan de choque en descuentos comerciales retail (-120 bps fuga)', description: 'Instaurar matriz de aprobación en tiempo real para proteger margen bruto Q4.', impact: 'H', urgency: 'H', sent: false },
+        { title: 'Consolidación de rutas y tope de fletes spot en Operaciones', description: 'Reducir sobrecostos logísticos con planeación semanal S&OP junto a Ana Torres.', impact: 'H', urgency: 'H', sent: false },
+        { title: 'Comité semanal de recaudo para cartera vencida >90 días', description: 'Liberar caja operativa acelerando acuerdos con los 5 mayores deudores.', impact: 'H', urgency: 'M', sent: false }
+      ];
+      render();
+    }
+
+    function sendProposalToM3(idx) {
+      const prop = state.ui.m1Proposals[idx];
+      if (!prop || prop.sent) return;
+      prop.sent = true;
+      state.priorities.push({
+        id: 'pri-' + Date.now(),
+        title: prop.title,
+        description: prop.description,
+        impact: prop.impact,
+        urgency: prop.urgency
+      });
+      render();
+      showToast(`Iniciativa enviada a <strong>Módulo 3 (#${state.priorities.length})</strong>.`, [{ label: 'Ver M3 →', action: () => navigateTo('m3') }], 'emerald');
+    }
+
+    function triggerMinuteExtraction() {
+      state.ui.m1MinutePreview = {
+        title: `Minuta_Comite_Comercial_${fmtDDMM(offsetDate(0)).replace('/', '_')}.docx`,
+        q: { topic: 'Impacto en caja de extender pago a proveedores a 60 días', question: '¿Cuánto capital de trabajo liberamos si llevamos el top 10 de proveedores a 60 días?', area: 'Finanzas', personId: 'per-jose' },
+        t: { title: 'Aprobar plan de incentivos comerciales Q1 ligado a margen neto', dueDate: fmtShortDate(2), priority: 'Alta', personId: 'per-jose' },
+        d: { task: 'Cotizar 3 operadores logísticos alternativos antes de renovar tarifa 2027', personId: 'per-ana', dueDate: fmtShortDate(5), checkinDate: fmtShortDate(2) }
+      };
+      render();
+    }
+
+    function dismissMinutePreview() { state.ui.m1MinutePreview = null; render(); }
+
+    function approveMinuteExtraction() {
+      const m = state.ui.m1MinutePreview;
+      if (!m) return;
+      state.documents.unshift({
+        id: 'doc-' + Date.now(),
+        title: m.title,
+        type: 'Minuta',
+        category: 'Gobierno',
+        date: fmtShortDate(0),
+        isExcel: false,
+        summary: 'Minuta procesada automáticamente: generó 1 pregunta (M2), 1 pendiente propio (M4) y 1 asunto delegado (M5).'
+      });
+      state.questions.unshift({
+        id: 'q-' + Date.now(),
+        topic: m.q.topic,
+        question: m.q.question,
+        area: m.q.area,
+        personId: m.q.personId,
+        priorityId: state.priorities[0]?.id || '',
+        status: 'Abierta',
+        answer: '',
+        createdAt: fmtShortDate(0)
+      });
+      state.tasks.unshift({
+        id: 'tsk-' + (Date.now() + 1),
+        title: m.t.title,
+        dueDate: m.t.dueDate,
+        isCriticalDate: true,
+        priority: m.t.priority,
+        personId: m.t.personId,
+        priorityId: state.priorities[0]?.id || '',
+        completed: false
+      });
+      state.delegated.unshift({
+        id: 'del-' + (Date.now() + 2),
+        task: m.d.task,
+        personId: m.d.personId,
+        dueDate: m.d.dueDate,
+        checkinDate: m.d.checkinDate,
+        semaphore: 'A tiempo',
+        priorityId: state.priorities[2]?.id || ''
+      });
+      state.ui.m1MinutePreview = null;
+      render();
+      showToast('Minuta indexada en M1 y repartida: <strong>+1 en M2, +1 en M4 y +1 en M5</strong>.', [
+        { label: 'M2', action: () => navigateTo('m2') },
+        { label: 'M4', action: () => navigateTo('m4') },
+        { label: 'M5', action: () => navigateTo('m5') }
+      ], 'emerald');
+    }
+
+    function submitNewDoc(e) {
+      e.preventDefault();
+      const title = document.getElementById('nd-title').value.trim();
+      const type = document.getElementById('nd-type').value;
+      const category = document.getElementById('nd-cat').value.trim() || 'General';
+      const summary = document.getElementById('nd-sum').value.trim();
+      state.documents.unshift({ id: 'doc-' + Date.now(), title, type, category, date: fmtShortDate(0), isExcel: type === 'Excel', summary });
+      closeModal();
+      showToast(`Archivo <strong>${esc(title)}</strong> agregado a Base de Conocimiento.`, [], 'emerald');
+    }
+
+    // M2
+    function setM2Filter(key, val) { state.ui[key] = val; render(); }
+
+    function addQuickQuestion(e) {
+      e.preventDefault();
+      state.questions.unshift({
+        id: 'q-' + Date.now(),
+        topic: document.getElementById('fq-topic').value.trim(),
+        question: document.getElementById('fq-body').value.trim(),
+        area: document.getElementById('fq-area').value,
+        personId: document.getElementById('fq-person').value,
+        priorityId: state.priorities[0]?.id || '',
+        status: 'Abierta',
+        answer: '',
+        createdAt: fmtShortDate(0)
+      });
+      render();
+      showToast('Pregunta registrada en Módulo 2.', [], 'emerald');
+    }
+
+    function saveAnswerM2(e, qId) {
+      e.preventDefault();
+      const q = state.questions.find(x => x.id === qId);
+      const ans = document.getElementById('ans-m2-ta').value.trim();
+      if (!q || !ans) return;
+      q.answer = ans;
+      q.status = 'Respondida';
+      const existing = state.learnedFromM2.find(x => x.questionId === q.id);
+      if (existing) {
+        existing.answer = ans;
+        existing.date = fmtShortDate(0);
+      } else {
+        state.learnedFromM2.unshift({
+          id: 'lrn-' + Date.now(),
+          questionId: q.id,
+          area: q.area,
+          personId: q.personId,
+          topic: q.topic,
+          question: q.question,
+          answer: ans,
+          date: fmtShortDate(0)
+        });
+      }
+      closeModal();
+      showToast('Respuesta guardada y enviada a <strong>M1 · Aprendidas desde M2</strong>.', [{ label: 'Ver en M1 →', action: () => { state.activeTab = 'm1'; state.ui.m1Tab = 'aprendidas'; render(); } }], 'emerald');
+    }
+
+    // M3
+    function movePriority(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.priorities.length) return;
+      const tmp = state.priorities[idx];
+      state.priorities[idx] = state.priorities[target];
+      state.priorities[target] = tmp;
+      render();
+    }
+
+    function cyclePriorityLevel(id, field) {
+      const p = state.priorities.find(x => x.id === id);
+      if (!p) return;
+      const next = { H: 'M', M: 'L', L: 'H' };
+      p[field] = next[p[field]] || 'H';
+      render();
+    }
+
+    function addQuickPriority(e) {
+      e.preventDefault();
+      state.priorities.push({
+        id: 'pri-' + Date.now(),
+        title: document.getElementById('fp-title').value.trim(),
+        description: document.getElementById('fp-desc').value.trim(),
+        impact: document.getElementById('fp-imp').value,
+        urgency: document.getElementById('fp-urg').value
+      });
+      render();
+      showToast(`Prioridad #${state.priorities.length} agregada.`, [], 'emerald');
+    }
+
+    // M4
+    function toggleM4Critical() { state.ui.m4CriticalOnly = !state.ui.m4CriticalOnly; render(); }
+    function toggleM4ShowDone() { state.ui.m4ShowDone = !state.ui.m4ShowDone; render(); }
+    function toggleTaskDone(id) { const t = state.tasks.find(x => x.id === id); if (t) { t.completed = !t.completed; render(); } }
+
+    function addQuickTask(e) {
+      e.preventDefault();
+      const prio = document.getElementById('ft-prio').value;
+      state.tasks.unshift({
+        id: 'tsk-' + Date.now(),
+        title: document.getElementById('ft-title').value.trim(),
+        dueDate: document.getElementById('ft-date').value.trim(),
+        isCriticalDate: prio === 'Alta',
+        priority: prio,
+        personId: document.getElementById('ft-per').value,
+        priorityId: '',
+        completed: false
+      });
+      render();
+      showToast('Pendiente agregado a Módulo 4.', [], 'emerald');
+    }
+
+    function confirmDelegate(e, taskId) {
+      e.preventDefault();
+      const idx = state.tasks.findIndex(x => x.id === taskId);
+      if (idx === -1) return;
+      const t = state.tasks[idx];
+      const personId = document.getElementById('dlg-per').value;
+      const dueDate = document.getElementById('dlg-due').value.trim();
+      const checkinDate = document.getElementById('dlg-chk').value.trim();
+      state.tasks.splice(idx, 1);
+      state.delegated.unshift({
+        id: 'del-' + Date.now(),
+        task: t.title,
+        personId,
+        dueDate,
+        checkinDate,
+        semaphore: 'A tiempo',
+        priorityId: t.priorityId || ''
+      });
+      closeModal();
+      showToast(`Pendiente delegado a <strong>${esc(getPerson(personId)?.name || '')}</strong> en M5.`, [{ label: 'Ver M5 →', action: () => navigateTo('m5') }], 'emerald');
+    }
+
+    // M5
+    function setM5Owner(val) { state.ui.m5OwnerId = val; render(); }
+    function cycleDelegatedSem(id) {
+      const d = state.delegated.find(x => x.id === id);
+      if (!d) return;
+      const seq = ['Vencido', 'Próximo', 'A tiempo', 'Completado'];
+      d.semaphore = seq[(seq.indexOf(d.semaphore) + 1) % seq.length];
+      render();
+    }
+
+    function addQuickDelegated(e) {
+      e.preventDefault();
+      state.delegated.unshift({
+        id: 'del-' + Date.now(),
+        task: document.getElementById('fd-task').value.trim(),
+        personId: document.getElementById('fd-per').value,
+        dueDate: document.getElementById('fd-due').value.trim(),
+        checkinDate: document.getElementById('fd-chk').value.trim(),
+        semaphore: 'A tiempo',
+        priorityId: ''
+      });
+      render();
+      showToast('Asunto delegado registrado en Módulo 5.', [], 'emerald');
+    }
+
+    // M6 y Recordatorios Relacionales
+    function setM6Search(v) { state.ui.m6Search = v; render(); }
+    function setM6Category(c) { state.ui.m6Category = c; render(); }
+
+    function markReminderDone(id, keepModal = false) {
+      const r = state.personReminders.find(x => x.id === id);
+      if (r) r.done = true;
+      if (!keepModal) render(); else render();
+      showToast('Recordatorio marcado como hecho.', [], 'emerald');
+    }
+
+    function addPersonNote(e, personId) {
+      e.preventDefault();
+      const p = getPerson(personId);
+      const inp = document.getElementById('p360-note');
+      const val = inp ? inp.value.trim() : '';
+      if (!p || !val) return;
+      p.history.unshift({ date: fmtShortDate(0), note: val });
+      if (val.length < 95) p.facts.unshift(val);
+      render();
+      showToast(`Nota guardada en la ficha de <strong>${esc(p.name)}</strong>.`, [], 'emerald');
+    }
+
+    function submitNewPerson(e) {
+      e.preventDefault();
+      const name = document.getElementById('np-name').value.trim();
+      const fact = document.getElementById('np-fact').value.trim();
+      const person = {
+        id: 'per-' + Date.now(),
+        name,
+        aliases: document.getElementById('np-alias').value.trim(),
+        category: document.getElementById('np-cat').value,
+        orgArea: document.getElementById('np-org').value.trim(),
+        birthday: document.getElementById('np-bday').value.trim(),
+        facts: fact ? [fact] : [],
+        history: [{ date: fmtShortDate(0), note: 'Ficha creada en Quién es Quién.' }]
+      };
+      state.people.unshift(person);
+      closeModal();
+      showToast(`Persona <strong>${esc(name)}</strong> agregada a M6.`, [{ label: 'Ver ficha', action: () => openPerson360(person.id) }], 'emerald');
+    }
+
+    function submitNewReminder(e) {
+      e.preventDefault();
+      const personId = document.getElementById('nr-per').value;
+      state.personReminders.unshift({
+        id: 'rem-' + Date.now(),
+        personId,
+        reason: document.getElementById('nr-reason').value.trim(),
+        date: document.getElementById('nr-date').value.trim(),
+        recurrence: document.getElementById('nr-rec').value,
+        advanceDays: parseInt(document.getElementById('nr-adv').value, 10) || 0,
+        done: false
+      });
+      closeModal();
+      showToast(`Recordatorio programado para <strong>${esc(getPerson(personId)?.name || '')}</strong> (visible en Hoy y /briefing-agente).`, [{ label: 'Ver en Hoy', action: () => navigateTo('hoy') }], 'emerald');
+    }
+
+    function simulateCsvBulk() {
+      state.ui.csvPreview = SAMPLE_CSV_ROWS.map(r => ({ ...r }));
+      render();
+    }
+
+    function handleCsvFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = String(reader.result || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const rows = [];
+        lines.forEach((line, idx) => {
+          if (idx === 0 && norm(line).includes('nombre')) return;
+          const cols = line.split(/[,;]/).map(c => c.trim());
+          if (cols[0]) {
+            rows.push({
+              name: cols[0],
+              category: cols[1] || 'Equipo/Soporte',
+              orgArea: cols[2] || 'General',
+              birthday: cols[3] || '',
+              note: cols[4] || 'Importado desde CSV'
+            });
+          }
+        });
+        state.ui.csvPreview = rows;
+        render();
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmCsvImport() {
+      const rows = state.ui.csvPreview || [];
+      if (!rows.length) return;
+      let added = 0;
+      rows.forEach((r, idx) => {
+        if (!state.people.some(p => norm(p.name) === norm(r.name))) {
+          state.people.push({
+            id: `per-csv-${Date.now()}-${idx}`,
+            name: r.name,
+            aliases: r.orgArea,
+            category: r.category,
+            orgArea: r.orgArea,
+            birthday: r.birthday,
+            facts: r.note ? [r.note] : [],
+            history: [{ date: fmtShortDate(0), note: `Importado masivamente vía CSV (${r.birthday || 'sin fecha'}).` }]
+          });
+          added++;
+        }
+      });
+      closeModal();
+      showToast(`<strong>${added} personas</strong> importadas a M6. Sus cumpleaños ya aparecen en Hoy y en /briefing-agente.`, [{ label: 'Ver Hoy', action: () => navigateTo('hoy') }], 'emerald');
+    }
+
+    // Inicialización
+    window.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>
