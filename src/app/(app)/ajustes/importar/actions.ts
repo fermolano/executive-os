@@ -19,7 +19,7 @@ const NO_AUTORIZADO = "Tu sesión no está verificada. Vuelve a iniciar sesión.
 export type VistaPrevia = {
   nuevas: { linea: number; nombre: string; cargo: string; reporta_a: string }[];
   actualizadas: { linea: number; nombre: string; actual: string }[];
-  jefesNoEncontrados: { nombre: string; reporta_a: string }[];
+  jefesNoEncontrados: { nombre: string; reporta_a: string; conservaJefe?: true }[];
   ambiguas: { nombre: string; candidatos: string[] }[];
   ciclos: string[][];
   errores: ErrorCsv[];

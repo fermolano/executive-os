@@ -41,7 +41,8 @@ export type ErrorCsv = { linea: number; mensaje: string };
 export type PlanImport = {
   nuevas: FilaCsv[];
   actualizadas: { id: string; fila: FilaCsv }[];
-  jefesNoEncontrados: { nombre: string; reporta_a: string }[];
+  // conservaJefe: persona existente que mantiene su jefe actual.
+  jefesNoEncontrados: { nombre: string; reporta_a: string; conservaJefe?: true }[];
   ambiguas: { nombre: string; candidatos: string[] }[];
   ciclos: string[][];
 };
@@ -153,7 +154,8 @@ export function parsearCsv(texto: string): { filas: FilaCsv[]; errores: ErrorCsv
 
 // Forma de p_plan de public.importar_personas (ver el comentario en la migración).
 // jefe_tipo: "yo" = nodo raíz; "ninguno" = sin jefe; "clave" = otra entrada del plan
-// (jefe_ref es su clave); "id" = persona existente (jefe_ref es su id).
+// (jefe_ref es su clave); "id" = persona existente (jefe_ref es su id);
+// "mantener" = no tocar el jefe actual (persona existente cuyo jefe no se encontró).
 export type EntradaPlan = {
   clave: string;
   id: string | null;
@@ -167,7 +169,7 @@ export type EntradaPlan = {
   cumpleanos_dia: number | null;
   cumpleanos_mes: number | null;
   datos_clave: string[];
-  jefe_tipo: "yo" | "ninguno" | "clave" | "id";
+  jefe_tipo: "yo" | "ninguno" | "clave" | "id" | "mantener";
   jefe_ref: string | null;
 };
 export type PlanSql = { personas: EntradaPlan[] };
@@ -205,13 +207,16 @@ function analizar(filas: FilaCsv[], existentes: PersonaResumen[], yoId: string) 
   });
 
   const jefes = new Map<string, Jefe>();
-  const nodoJefe = new Map<string, string | null>(); // clave del nodo -> nodo del jefe (grafo de ciclos)
+  const nodoJefe = new Map<string, string | null | undefined>(); // clave del nodo -> nodo del jefe (grafo de ciclos)
   const ambiguasJefe = new Set<string>();
 
   for (const { fila, clave, id } of aplicables) {
     const r = fila.reporta_a.trim();
     let jefe: Jefe;
-    let destino: string | null;
+    let destino: string | null | undefined;
+    // Sin jefe resoluble: una persona existente conserva el suyo; una nueva queda sin jefe.
+    const sinJefe: Jefe = id ? { jefe_tipo: "mantener", jefe_ref: null } : { jefe_tipo: "ninguno", jefe_ref: null };
+    const sinDestino = id ? undefined : null;
     if (r === "") {
       jefe = { jefe_tipo: "yo", jefe_ref: null };
       destino = yoId;
@@ -227,8 +232,8 @@ function analizar(filas: FilaCsv[], existentes: PersonaResumen[], yoId: string) 
         destino = enCsv.id ?? enCsv.clave;
       } else if (enCsv === null || ambiguasCsv.has(k)) {
         // El jefe es una fila ambigua: ya está en ambiguas y bloquea la importación.
-        jefe = { jefe_tipo: "ninguno", jefe_ref: null };
-        destino = null;
+        jefe = sinJefe;
+        destino = sinDestino;
       } else if (enBase.length === 1) {
         jefe = { jefe_tipo: "id", jefe_ref: enBase[0].id };
         destino = enBase[0].id;
@@ -237,12 +242,14 @@ function analizar(filas: FilaCsv[], existentes: PersonaResumen[], yoId: string) 
           ambiguasJefe.add(k);
           plan.ambiguas.push({ nombre: r, candidatos: enBase.map((c) => c.id) });
         }
-        jefe = { jefe_tipo: "ninguno", jefe_ref: null };
-        destino = null;
+        jefe = sinJefe;
+        destino = sinDestino;
       } else {
-        plan.jefesNoEncontrados.push({ nombre: fila.nombre, reporta_a: r });
-        jefe = { jefe_tipo: "ninguno", jefe_ref: null };
-        destino = null;
+        plan.jefesNoEncontrados.push(
+          id ? { nombre: fila.nombre, reporta_a: r, conservaJefe: true } : { nombre: fila.nombre, reporta_a: r },
+        );
+        jefe = sinJefe;
+        destino = sinDestino;
       }
     }
     jefes.set(clave, jefe);
@@ -259,7 +266,10 @@ function analizar(filas: FilaCsv[], existentes: PersonaResumen[], yoId: string) 
   for (const { fila, clave, id } of aplicables) {
     const nodo = id ?? clave;
     nombres.set(nodo, fila.nombre);
-    siguiente.set(nodo, nodoJefe.get(nodo) ?? null);
+    // undefined = conserva el jefe actual (ya cargado desde existentes)
+    const d = nodoJefe.get(nodo);
+    if (d !== undefined) siguiente.set(nodo, d);
+    else if (!id) siguiente.set(nodo, null);
   }
 
   const vistos = new Set<string>();

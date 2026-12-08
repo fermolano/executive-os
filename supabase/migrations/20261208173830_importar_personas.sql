@@ -11,7 +11,7 @@
 --       "apodos_descriptores": "", "email": "", "telefono": "",  -- texto; "" = no cambia
 --       "cumpleanos_dia": 9 | null, "cumpleanos_mes": 12 | null, -- null = no cambia
 --       "datos_clave": ["a", "b"],     -- lista vacía = no cambia
---       "jefe_tipo": "yo" | "ninguno" | "clave" | "id",
+--       "jefe_tipo": "yo" | "ninguno" | "clave" | "id" | "mantener",  -- mantener = no toca jefe_id
 --       "jefe_ref": "c2" | "<uuid>" | null  -- clave de otra entrada del plan, o id existente
 --     }
 --   ]
@@ -66,7 +66,11 @@ begin
 
     if nullif(v_item ->> 'id', '') is not null then
       update public.personas p set
-        nombre = v_item ->> 'nombre',
+        -- Si solo cambian acentos, mayúsculas o espacios, se conserva la grafía guardada
+        nombre = case
+          when public.normalizar(regexp_replace(btrim(p.nombre), '\s+', ' ', 'g'))
+             = public.normalizar(regexp_replace(btrim(v_item ->> 'nombre'), '\s+', ' ', 'g'))
+          then p.nombre else v_item ->> 'nombre' end,
         cargo = coalesce(nullif(v_item ->> 'cargo', ''), p.cargo),
         area = coalesce(nullif(v_item ->> 'area', ''), p.area),
         categoria = coalesce(nullif(v_item ->> 'categoria', ''), p.categoria),
@@ -120,9 +124,10 @@ begin
     if (v_item ->> 'jefe_tipo') = 'clave' and v_jefe is null then
       raise exception 'Jefe no encontrado en el plan' using errcode = 'P0002';
     end if;
-    if (v_item ->> 'jefe_tipo') not in ('yo', 'ninguno', 'clave', 'id') then
+    if (v_item ->> 'jefe_tipo') not in ('yo', 'ninguno', 'clave', 'id', 'mantener') then
       raise exception 'Tipo de jefe no válido' using errcode = '22023';
     end if;
+    continue when (v_item ->> 'jefe_tipo') = 'mantener';
 
     update public.personas p set jefe_id = v_jefe
     where p.id = v_id and p.user_id = v_uid and p.jefe_id is distinct from v_jefe;

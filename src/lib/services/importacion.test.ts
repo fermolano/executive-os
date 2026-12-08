@@ -118,6 +118,19 @@ describe("planImport", () => {
     expect(plan.jefesNoEncontrados).toEqual([{ nombre: "Ana", reporta_a: "Fantasma Total" }]);
   });
 
+  it("persona existente con jefe no encontrado conserva su jefe actual", () => {
+    const existentes = [existente("p1", "Ana Gómez", "j1")];
+    const filas = [fila("Ana Gomez", "Fantasma"), fila("Nueva", "Fantasma")];
+    const plan = planImport(filas, existentes, YO);
+    expect(plan.jefesNoEncontrados).toEqual([
+      { nombre: "Ana Gomez", reporta_a: "Fantasma", conservaJefe: true },
+      { nombre: "Nueva", reporta_a: "Fantasma" },
+    ]);
+    const sql = planParaAplicar(filas, existentes, YO).personas;
+    expect(sql[0]).toMatchObject({ id: "p1", jefe_tipo: "mantener", jefe_ref: null });
+    expect(sql[1]).toMatchObject({ id: null, jefe_tipo: "ninguno" });
+  });
+
   it("resuelve jefes dentro del CSV (por clave) y en la base (por id)", () => {
     const filas = [fila("Ana", "beto"), fila("Beto", "José Ramírez")];
     const sql = planParaAplicar(filas, [existente("p1", "José Ramírez")], YO).personas;

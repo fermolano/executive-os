@@ -118,10 +118,11 @@ export function FormularioImportar() {
             ))}
           </Grupo>
 
-          <Grupo titulo={`Jefes no encontrados (${vista.jefesNoEncontrados.length}): se importan sin jefe`} vacio={vista.jefesNoEncontrados.length === 0}>
+          <Grupo titulo={`Jefes no encontrados (${vista.jefesNoEncontrados.length}): las nuevas quedan sin jefe y las existentes conservan el actual`} vacio={vista.jefesNoEncontrados.length === 0}>
             {vista.jefesNoEncontrados.map((j) => (
               <li key={j.nombre} className={FILA}>
                 <span className="font-medium text-ink-primary">{j.nombre}</span> reporta a «{j.reporta_a}», que no está en el archivo ni en el directorio.
+                {j.conservaJefe ? " Se conserva su jefe actual." : " Se importa sin jefe."}
               </li>
             ))}
           </Grupo>

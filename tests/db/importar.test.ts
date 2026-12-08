@@ -138,4 +138,31 @@ describe("importar_personas (PGlite)", () => {
     await expect(aplicar({ foo: [] })).rejects.toThrow(/no válido/i);
     await expect(aplicar({ personas: [persona("a", "Dup", "yo", null), persona("a", "Dup2", "yo", null)] })).rejects.toThrow(/clave/i);
   });
+
+  it("conserva la grafía con acentos y actualiza el resto de campos", async () => {
+    const id = (await db.query<{ id: string }>(
+      "insert into public.personas (user_id, nombre, cargo) values ($1, 'José Ramírez', 'Analista') returning id",
+      [uid],
+    )).rows[0].id;
+    const [{ r }] = await aplicar({
+      personas: [persona("k", "  jose   ramirez ", "yo", null, { id, cargo: "Jefe de Compras" })],
+    });
+    expect(r.actualizadas).toBe(1);
+    const f = (await db.query<{ nombre: string; cargo: string }>("select nombre, cargo from public.personas where id = $1", [id])).rows[0];
+    expect(f).toEqual({ nombre: "José Ramírez", cargo: "Jefe de Compras" });
+    // Un nombre realmente distinto sí se actualiza
+    await aplicar({ personas: [persona("k", "José R. Ramírez", "mantener", null, { id })] });
+    expect((await db.query<{ nombre: string }>("select nombre from public.personas where id = $1", [id])).rows[0].nombre).toBe("José R. Ramírez");
+  });
+
+  it("jefe_tipo mantener no toca el jefe actual", async () => {
+    const jefe = await idDe("Alma");
+    const id = (await db.query<{ id: string }>(
+      "insert into public.personas (user_id, nombre, jefe_id) values ($1, 'Con Jefe', $2) returning id",
+      [uid, jefe],
+    )).rows[0].id;
+    await aplicar({ personas: [persona("k", "Con Jefe", "mantener", null, { id, cargo: "Nuevo cargo" })] });
+    const f = (await db.query<{ jefe_id: string; cargo: string }>("select jefe_id, cargo from public.personas where id = $1", [id])).rows[0];
+    expect(f).toEqual({ jefe_id: jefe, cargo: "Nuevo cargo" });
+  });
 });
