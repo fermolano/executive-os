@@ -20,7 +20,7 @@ export function limpiarTextoLibre(s: string, max = 160): string {
 
 // Campos estructurales (nombres, estados): van fuera de los delimitadores,
 // pero igual sin saltos de línea para que no puedan fingir encabezados.
-function plano(s: string | null | undefined): string {
+export function plano(s: string | null | undefined): string {
   return compactar(s ?? "");
 }
 
