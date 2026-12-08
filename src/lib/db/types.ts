@@ -705,6 +705,7 @@ export type Database = {
         Returns: number
       }
       hoy_local: { Args: { p_user_id?: string }; Returns: string }
+      importar_personas: { Args: { p_plan: Json }; Returns: Json }
       normalizar: { Args: { p_texto: string }; Returns: string }
       obtener_briefing: { Args: { p_user_id?: string }; Returns: Json }
       obtener_briefing_cascada: {
