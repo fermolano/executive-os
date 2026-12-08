@@ -79,12 +79,13 @@ export async function crearTokenAgente(entrada: z.input<typeof nuevoToken>): Pro
   const p = nuevoToken.safeParse(entrada);
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Datos no válidos" };
 
-  const { token, hash, prefijo } = generarToken(p.data.permiso);
+  const { token, hash, prefijo } = generarToken();
   const supabase = await crearClienteServidor();
   const { error } = await supabase.from("agent_tokens").insert({
     user_id: sesion.user.id,
     nombre: p.data.nombre,
     permiso: p.data.permiso,
+    alcances: [p.data.permiso],
     token_hash: hash,
     prefijo,
   });
