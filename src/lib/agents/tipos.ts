@@ -1,0 +1,39 @@
+export type Permiso = "capture:write" | "briefing:read";
+
+export type ResultadoAcceso =
+  | "ok"
+  | "token_invalido"
+  | "token_revocado"
+  | "permiso_insuficiente"
+  | "limite_excedido"
+  | "agentes_desactivados"
+  | "entrada_invalida"
+  | "error";
+
+export type TokenRow = {
+  id: string;
+  user_id: string;
+  permiso: Permiso;
+  revocado_at: string | null;
+};
+
+// Solo metadatos: nunca el texto de capturas ni el contenido del briefing.
+export type EntradaLog = {
+  user_id: string | null;
+  token_id: string | null;
+  ruta: string;
+  metodo: string;
+  estado_http: number;
+  resultado: ResultadoAcceso;
+  ip: string | null;
+  user_agent: string | null;
+  tamano_cuerpo: number | null;
+};
+
+export interface AgentRepo {
+  buscarTokenPorHash(hash: string): Promise<TokenRow | null>;
+  accesosRecientes(tokenId: string, desde: Date): Promise<number>;
+  agentesActivos(userId: string): Promise<boolean>;
+  marcarUso(tokenId: string): Promise<void>;
+  registrar(entrada: EntradaLog): Promise<void>;
+}
