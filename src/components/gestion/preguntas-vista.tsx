@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { crearPreguntaAccion, responderPreguntaAccion } from "@/app/(app)/preguntas/actions";
 import { Avatar } from "@/components/persona/fila-persona";
-import { fechaCorta } from "@/lib/fechas";
+import { fechaCorta, fechaEnZona } from "@/lib/fechas";
 import type { Pregunta } from "@/lib/services/preguntas";
 import { cn } from "@/lib/utils";
 import { BOTON_BLANCO, BOTON_MARCA, CAMPO, ETIQUETA, FOCO } from "./estilos";
@@ -15,7 +15,7 @@ import { Hoja } from "./hoja";
 type Persona = { id: string; nombre: string; area: string };
 type Pestana = "Abiertas" | "Respondidas" | "Todas";
 
-export function PreguntasVista({ preguntas, personas, hoy }: { preguntas: Pregunta[]; personas: Persona[]; hoy: string }) {
+export function PreguntasVista({ preguntas, personas, hoy, zona }: { preguntas: Pregunta[]; personas: Persona[]; hoy: string; zona: string }) {
   const [pestana, setPestana] = useState<Pestana>("Abiertas");
   const [area, setArea] = useState("");
   const [personaId, setPersonaId] = useState("");
@@ -109,8 +109,8 @@ export function PreguntasVista({ preguntas, personas, hoy }: { preguntas: Pregun
                   Responder
                 </button>
               )}
-              <span className="w-16 text-right text-[13px] tabular-nums text-ink-muted" title={q.created_at.slice(0, 10)}>
-                {fechaCorta(q.created_at.slice(0, 10), hoy)}
+              <span className="w-16 text-right text-[13px] tabular-nums text-ink-muted" title={fechaEnZona(q.created_at, zona)}>
+                {fechaCorta(fechaEnZona(q.created_at, zona), hoy)}
               </span>
             </li>
           ))}
