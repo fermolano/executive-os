@@ -203,7 +203,7 @@ export async function marcarHecho(id: string, personaId?: string): Promise<Resul
 
   try {
     const db = await crearClienteServidor();
-    const r = await marcarRecordatorioHecho(db, id);
+    const r = await marcarRecordatorioHecho(db, id, await hoyDelUsuario(sesion.user.id));
     refrescar(personaId && uuid.safeParse(personaId).success ? personaId : undefined);
     return { ok: true, reprogramado: r === "reprogramado" };
   } catch {

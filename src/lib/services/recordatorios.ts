@@ -20,12 +20,22 @@ export function siguienteFechaRecordatorio(r: {
   return `${siguiente}-${dos(mes)}-${dos(diaFinal)}`;
 }
 
+// Avanza año a año (misma regla de 29/2) hasta que la fecha sea estrictamente posterior a `hoy`.
+export function proximaFechaDesde(fecha: string, hoy: string): string {
+  let actual = fecha;
+  do {
+    actual = siguienteFechaRecordatorio({ fecha_objetivo: actual, recurrencia: "Anual" }) as string;
+  } while (actual <= hoy);
+  return actual;
+}
+
 export type ResultadoHecho = "completado" | "reprogramado";
 
 // Unico pasa a Hecho con completado_at; Anual se mueve al año siguiente y sigue Pendiente.
 export async function marcarRecordatorioHecho(
   db: SupabaseClient<Database>,
   id: string,
+  hoy: string,
 ): Promise<ResultadoHecho> {
   const { data: r, error } = await db
     .from("recordatorios_persona")
@@ -36,10 +46,7 @@ export async function marcarRecordatorioHecho(
   if (error) throw new Error(`No se pudo leer el recordatorio (${error.code ?? "sin código"})`);
   if (!r) throw new Error("Recordatorio no encontrado o ya completado");
 
-  const siguiente = siguienteFechaRecordatorio({
-    fecha_objetivo: r.fecha_objetivo,
-    recurrencia: r.recurrencia as Recurrencia,
-  });
+  const siguiente = r.recurrencia === "Anual" ? proximaFechaDesde(r.fecha_objetivo, hoy) : null;
 
   const cambio =
     siguiente === null

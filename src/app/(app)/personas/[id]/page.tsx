@@ -34,6 +34,10 @@ export default async function PaginaPersona({
     ...(yo ? [{ id: yo.id, nombre: yo.nombre, esYo: true }] : []),
     ...personas.map((p) => ({ id: p.id, nombre: p.nombre, esYo: false })),
   ];
+  // El jefe actual siempre debe ser una opción, aunque esté inactivo, para no borrarlo al guardar.
+  if (jefe && !jefes.some((j) => j.id === jefe.id)) {
+    jefes.push({ id: jefe.id, nombre: `${jefe.nombre} (inactivo)`, esYo: false });
+  }
 
   return (
     <div className="flex flex-col gap-6">
