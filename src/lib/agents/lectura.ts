@@ -54,7 +54,7 @@ export async function consultarComoAgente(userId: string, texto: string): Promis
     `Delegados abiertos: ${t.delegados.length}`,
     ...t.delegados.map((d) => `- ${limpiarTextoLibre(d.tarea)} (límite: ${d.fecha_limite ?? "sin fecha"})`),
     `Recordatorios próximos: ${t.recordatorios.length}`,
-    ...t.recordatorios.map((x) => `- ${limpiarTextoLibre(x.motivo)} (${x.fecha_objetivo})`),
+    ...t.recordatorios.map((x) => `- ${limpiarTextoLibre(x.motivo ?? "Sin motivo")} (${x.fecha_objetivo})`),
     `Su equipo: ${cascada.equipo.length} personas`,
     ...cascada.equipo.map((m) => `- ${nombrePlano(m.nombre)} (${plano(m.cargo)})`),
   ];
