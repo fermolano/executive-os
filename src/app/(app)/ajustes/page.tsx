@@ -5,10 +5,7 @@ import { InterruptorAgentes } from "./acceso-agentes";
 import { FormularioPreferencias } from "./preferencias";
 import { BotonRevocar, CrearToken } from "./tokens";
 
-const ETIQUETA_PERMISO: Record<string, string> = {
-  "capture:write": "Enviar anotaciones",
-  "briefing:read": "Leer briefing",
-};
+import { ETIQUETA_ALCANCE, type Permiso } from "@/lib/agents/tipos";
 
 function crearFormato(zona: string): Intl.DateTimeFormat {
   try {
@@ -28,7 +25,7 @@ export default async function PaginaAjustes() {
     supabase.from("ajustes_usuario").select("*").maybeSingle(),
     supabase
       .from("agent_tokens")
-      .select("id, nombre, permiso, prefijo, ultimo_uso_at, revocado_at, created_at")
+      .select("id, nombre, permiso, alcances, prefijo, ultimo_uso_at, revocado_at, created_at")
       .order("created_at", { ascending: false }),
     supabase
       .from("agent_access_log")
@@ -65,7 +62,7 @@ export default async function PaginaAjustes() {
 
         <h3 className="mt-8 text-sm font-semibold text-ink-primary">Tokens</h3>
         <p className="mt-1 text-[13px] text-ink-secondary">
-          Un token por permiso. Se muestran una sola vez al crearlos.
+          Un token puede tener varios alcances. Se muestra una sola vez al crearlo.
         </p>
         <CrearToken />
 
@@ -77,7 +74,7 @@ export default async function PaginaAjustes() {
               <thead className="bg-bg-subtle">
                 <tr>
                   <th className={TH}>Nombre</th>
-                  <th className={TH}>Permiso</th>
+                  <th className={TH}>Alcances</th>
                   <th className={TH}>Prefijo</th>
                   <th className={TH}>Último uso</th>
                   <th className={TH}><span className="sr-only">Acciones</span></th>
@@ -90,7 +87,7 @@ export default async function PaginaAjustes() {
                 {(tokens.data ?? []).map((t) => (
                   <tr key={t.id} className="border-t border-border-subtle">
                     <td className={`${TD} font-medium text-ink-primary`}>{t.nombre}</td>
-                    <td className={`${TD} text-ink-secondary`}>{ETIQUETA_PERMISO[t.permiso] ?? t.permiso}</td>
+                    <td className={`${TD} text-ink-secondary`}>{(t.alcances ?? [t.permiso]).map((a) => ETIQUETA_ALCANCE[a as Permiso] ?? a).join(", ")}</td>
                     <td className={`${TD} font-medium tracking-wide text-ink-secondary`}>{t.prefijo}</td>
                     <td className={`${TD} tabular-nums text-ink-secondary`}>{hora(t.ultimo_uso_at)}</td>
                     <td className={`${TD} text-right`}>

@@ -21,6 +21,26 @@ export const ALCANCES: Permiso[] = [
   "recordatorios:write",
 ];
 
+export const ETIQUETA_ALCANCE: Record<Permiso, string> = {
+  "briefing:read": "Leer el briefing",
+  "capture:write": "Enviar anotaciones a la Bandeja",
+  "consulta:read": "Responder consultas sobre personas",
+  "personas:read": "Buscar personas",
+  "modulos:read": "Consultar preguntas, pendientes y delegados",
+  "pendientes:write": "Crear y completar pendientes sin aprobación",
+  "delegados:write": "Delegar y cerrar delegados sin aprobación",
+  "preguntas:write": "Crear y responder preguntas sin aprobación",
+  "recordatorios:write": "Crear y marcar recordatorios sin aprobación",
+};
+
+export const ALCANCES_LECTURA: Permiso[] = ["briefing:read", "consulta:read", "personas:read", "modulos:read"];
+
+export const PREAJUSTES_TOKEN: { id: string; etiqueta: string; alcances: Permiso[] }[] = [
+  { id: "lectura", etiqueta: "Solo lectura", alcances: ALCANCES_LECTURA },
+  { id: "lectura-anotaciones", etiqueta: "Lectura y anotaciones", alcances: [...ALCANCES_LECTURA, "capture:write"] },
+  { id: "amplio", etiqueta: "Acceso amplio (incluye escritura sin aprobación)", alcances: ALCANCES },
+];
+
 export type ResultadoAcceso =
   | "ok"
   | "token_invalido"
