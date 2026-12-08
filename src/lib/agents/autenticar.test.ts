@@ -133,4 +133,25 @@ describe("autenticarAgente", () => {
     expect(r.mensaje.length).toBeGreaterThan(10);
     expect(r.mensaje).not.toContain(token);
   });
+
+  it("content-length fuera del rango integer de Postgres se registra como null", async () => {
+    const { repo, log } = crearRepoFalso();
+    const req = new Request("https://eos.test/api/agent/capture", {
+      method: "POST",
+      headers: { "content-length": "99999999999" },
+    });
+    await autenticarAgente(req, "capture:write", repo);
+    expect(log[0].tamano_cuerpo).toBeNull();
+  });
+
+  it("content-length válido se conserva", async () => {
+    const { repo, log } = crearRepoFalso();
+    const req = new Request("https://eos.test/api/agent/capture", {
+      method: "POST",
+      headers: { "content-length": "1234" },
+    });
+    await autenticarAgente(req, "capture:write", repo);
+    expect(log[0].tamano_cuerpo).toBe(1234);
+  });
 });
+

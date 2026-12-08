@@ -5,6 +5,7 @@ import { z } from "zod";
 import { generarToken } from "@/lib/agents/tokens";
 import { verificarAal2 } from "@/lib/auth/sesion";
 import { crearClienteServidor } from "@/lib/db/server";
+import { revocarTokenEnDb } from "@/lib/services/agent-tokens";
 
 export type ResultadoAccion = { ok: true } | { ok: false; error: string };
 export type ResultadoToken = { ok: true; token: string } | { ok: false; error: string };
@@ -98,12 +99,13 @@ export async function revocarToken(id: string): Promise<ResultadoAccion> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Datos no válidos" };
 
   const supabase = await crearClienteServidor();
-  const { error } = await supabase
-    .from("agent_tokens")
-    .update({ revocado_at: new Date().toISOString() })
-    .eq("id", id)
-    .is("revocado_at", null);
-  if (error) return { ok: false, error: "No se pudo revocar el token." };
+  try {
+    if (!(await revocarTokenEnDb(supabase, id))) {
+      return { ok: false, error: "No se encontró un token activo para revocar." };
+    }
+  } catch {
+    return { ok: false, error: "No se pudo revocar el token." };
+  }
   revalidatePath("/ajustes");
   return { ok: true };
 }

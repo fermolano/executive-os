@@ -1,5 +1,5 @@
-import { autenticarAgente, metadatosPeticion } from "@/lib/agents/autenticar";
-import { respuestaJson, respuestaTexto } from "@/lib/agents/respuestas";
+import { autenticarAgente, metadatosPeticion, tamanoSeguro } from "@/lib/agents/autenticar";
+import { respuestaError500, respuestaJson, respuestaTexto } from "@/lib/agents/respuestas";
 import type { AgentRepo, ResultadoAcceso } from "@/lib/agents/tipos";
 import { MAX_CAPTURA } from "@/lib/services/capturas";
 
@@ -8,8 +8,11 @@ export type DepsCaptura = {
   crearCaptura: (userId: string, texto: string) => Promise<{ id: string }>;
 };
 
-// Tope de bytes que se leen del cuerpo: 5.000 caracteres ocupan hasta 4 bytes cada uno, más el sobre JSON.
-const MAX_BYTES_CUERPO = MAX_CAPTURA * 4 + 1024;
+// Tope de bytes: JSON con caracteres no ASCII escapados (\uXXXX o pares sustitutos) ocupa hasta 12 bytes
+// por carácter. El límite real de 5.000 caracteres se comprueba sobre el texto extraído.
+const MAX_BYTES_CUERPO = MAX_CAPTURA * 12 + 1024;
+
+const MENSAJE_500 = "Error interno. No se procesó la solicitud; intenta de nuevo.";
 
 type Extraccion = { texto: string } | { error: 400 | 413; mensaje: string };
 
@@ -36,43 +39,56 @@ function extraerTexto(cuerpo: string, tipo: string): Extraccion {
 
 export function crearHandlerCaptura(deps: DepsCaptura) {
   return async function POST(req: Request): Promise<Response> {
-    const auth = await autenticarAgente(req, "capture:write", deps.repo, { registrarExito: false });
-    if (!auth.ok) return respuestaTexto(auth.status, auth.mensaje);
-
-    const meta = metadatosPeticion(req);
-    const quien = { user_id: auth.userId, token_id: auth.tokenId };
-    const registrar = (estado_http: number, resultado: ResultadoAcceso, tamano: number | null) =>
-      deps.repo.registrar({ ...meta, ...quien, estado_http, resultado, tamano_cuerpo: tamano });
-
-    const declarado = Number(req.headers.get("content-length"));
-    if (Number.isFinite(declarado) && declarado > MAX_BYTES_CUERPO) {
-      await registrar(413, "entrada_invalida", declarado);
-      return respuestaTexto(413, `El cuerpo supera el máximo de ${MAX_CAPTURA} caracteres.`);
-    }
-
-    let cuerpo: string;
+    // Una sola lectura: en producción el getter crea el cliente admin.
+    let repo: AgentRepo | null = null;
     try {
-      cuerpo = await req.text();
-    } catch {
-      await registrar(400, "entrada_invalida", null);
-      return respuestaTexto(400, "No se pudo leer el cuerpo de la solicitud.");
-    }
-    const tamano = new TextEncoder().encode(cuerpo).length;
+      repo = deps.repo;
+      const auth = await autenticarAgente(req, "capture:write", repo, { registrarExito: false });
+      if (!auth.ok) return respuestaTexto(auth.status, auth.mensaje);
 
-    const r = extraerTexto(cuerpo, req.headers.get("content-type") ?? "");
-    if ("error" in r) {
-      await registrar(r.error, "entrada_invalida", tamano);
-      return respuestaTexto(r.error, r.mensaje);
-    }
+      const meta = metadatosPeticion(req);
+      const quien = { user_id: auth.userId, token_id: auth.tokenId };
+      const registrar = (estado_http: number, resultado: ResultadoAcceso, tamano: number | null) =>
+        repo!.registrar({ ...meta, ...quien, estado_http, resultado, tamano_cuerpo: tamanoSeguro(tamano) });
 
-    try {
-      const { id } = await deps.crearCaptura(auth.userId, r.texto);
-      await registrar(202, "ok", tamano);
-      return respuestaJson(202, { id });
+      const declarado = Number(req.headers.get("content-length"));
+      if (req.headers.has("content-length") && Number.isFinite(declarado) && declarado > MAX_BYTES_CUERPO) {
+        await registrar(413, "entrada_invalida", declarado);
+        return respuestaTexto(413, `El cuerpo supera el máximo de ${MAX_CAPTURA} caracteres.`);
+      }
+
+      let cuerpo: string;
+      try {
+        cuerpo = await req.text();
+      } catch {
+        await registrar(400, "entrada_invalida", null);
+        return respuestaTexto(400, "No se pudo leer el cuerpo de la solicitud.");
+      }
+      const tamano = new TextEncoder().encode(cuerpo).length;
+
+      const r = extraerTexto(cuerpo, req.headers.get("content-type") ?? "");
+      if ("error" in r) {
+        await registrar(r.error, "entrada_invalida", tamano);
+        return respuestaTexto(r.error, r.mensaje);
+      }
+
+      try {
+        const { id } = await deps.crearCaptura(auth.userId, r.texto);
+        await registrar(202, "ok", tamano);
+        return respuestaJson(202, { id });
+      } catch {
+        // Sin detalle del error: podría arrastrar el texto de la captura.
+        await registrar(500, "error", tamano);
+        return respuestaError500("Error interno al guardar la captura. Intenta de nuevo.");
+      }
     } catch {
-      // Sin detalle del error: podría arrastrar el texto de la captura.
-      await registrar(500, "error", tamano);
-      return respuestaTexto(500, "Error interno al guardar la captura. Intenta de nuevo.");
+      // Fallo del repo o del registro: mensaje fijo, sin detalle; el log se intenta una vez.
+      try {
+        await repo?.registrar({ ...metadatosPeticion(req), user_id: null, token_id: null, estado_http: 500, resultado: "error" });
+      } catch {
+        /* sin más recurso */
+      }
+      return respuestaError500(MENSAJE_500);
     }
   };
 }

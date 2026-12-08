@@ -92,4 +92,35 @@ describe("GET /api/agent/briefing", () => {
     expect(fake.log).toHaveLength(1);
     expect(fake.log[0]).toMatchObject({ resultado: "error", estado_http: 500 });
   });
+
+  it("si el repo falla: 500 text/plain sin detalle y se registra 'error'", async () => {
+    const { token } = generarToken("briefing:read");
+    const fake = crearRepoFalso();
+    fake.repo.buscarTokenPorHash = async () => {
+      throw new Error("detalle-interno");
+    };
+    const handler = crearHandlerBriefing({ repo: fake.repo, obtener: async () => ({ briefing, incluirDetallePersonal: false }) });
+    const res = await handler(
+      new Request("https://eos.test/api/agent/briefing", { headers: { authorization: `Bearer ${token}` } }),
+    );
+    expect(res.status).toBe(500);
+    expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(await res.text()).not.toContain("detalle-interno");
+    expect(fake.log).toHaveLength(1);
+    expect(fake.log[0]).toMatchObject({ resultado: "error", estado_http: 500 });
+  });
+
+  it("429 lleva Retry-After: 60", async () => {
+    const { token } = generarToken("briefing:read");
+    const fake = crearRepoFalso({
+      token: { id: "t", user_id: "u1", permiso: "briefing:read", revocado_at: null },
+      accesosRecientes: 30,
+    });
+    const handler = crearHandlerBriefing({ repo: fake.repo, obtener: async () => ({ briefing, incluirDetallePersonal: false }) });
+    const res = await handler(
+      new Request("https://eos.test/api/agent/briefing", { headers: { authorization: `Bearer ${token}` } }),
+    );
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("60");
+  });
 });

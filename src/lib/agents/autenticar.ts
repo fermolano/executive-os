@@ -12,17 +12,25 @@ export type ResultadoAuth =
       mensaje: string;
     };
 
+const MAX_INTEGER_PG = 2_147_483_647;
+
+// El tamaño declarado lo controla el cliente: fuera del rango integer de Postgres haría fallar el insert del log.
+export function tamanoSeguro(n: number | null): number | null {
+  return n !== null && Number.isInteger(n) && n >= 0 && n <= MAX_INTEGER_PG ? n : null;
+}
+
 // Metadatos de la petición para el registro; nunca el cuerpo.
 export function metadatosPeticion(req: Request): Omit<EntradaLog, "user_id" | "token_id" | "estado_http" | "resultado"> {
   const reenviado = req.headers.get("x-forwarded-for");
   const ip = reenviado ? reenviado.split(",")[0].trim() || null : null;
-  const largo = Number(req.headers.get("content-length"));
+  const cabecera = req.headers.get("content-length");
+  const largo = cabecera === null || cabecera.trim() === "" ? NaN : Number(cabecera);
   return {
     ruta: new URL(req.url).pathname,
     metodo: req.method,
     ip,
     user_agent: req.headers.get("user-agent"),
-    tamano_cuerpo: Number.isFinite(largo) && req.headers.has("content-length") ? largo : null,
+    tamano_cuerpo: tamanoSeguro(Number.isNaN(largo) ? null : largo),
   };
 }
 

@@ -7,7 +7,7 @@ export type Briefing = {
     fecha_limite: string | null;
     prioridad: string;
     persona: string | null;
-    vencido: boolean;
+    vencido: boolean | null;
   }[];
   delegados_alerta: {
     id: string;

@@ -72,12 +72,13 @@ async function borrarDemo() {
 }
 
 async function sembrar() {
-  const { count } = await db
+  const previos = await db
     .from("personas")
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId!)
     .like("apodos_descriptores", `%${MARCA}%`);
-  if ((count ?? 0) > 0) {
+  if (previos.error) fallar(`comprobar datos previos: ${previos.error.message}`);
+  if ((previos.count ?? 0) > 0) {
     fallar("Ya hay datos de demostración para este usuario. Ejecuta primero con --borrar.");
   }
 
