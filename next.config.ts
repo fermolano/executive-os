@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
+import { cabecerasSeguridad } from "./src/lib/seguridad/cabeceras";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async headers() {
+    return [{ source: "/:path*", headers: cabecerasSeguridad() }];
+  },
   turbopack: {
     rules: {
       "*.css": {

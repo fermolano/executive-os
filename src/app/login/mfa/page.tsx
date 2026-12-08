@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cerrarSesion } from "../actions";
 import { crearClienteServidor } from "@/lib/db/server";
 import { Enrolar } from "./enrolar";
 import { FormularioCodigo } from "./formulario-codigo";
@@ -30,6 +31,14 @@ export default async function PaginaMfa() {
         ) : (
           <Enrolar />
         )}
+        <form action={cerrarSesion} className="mt-6 border-t border-border-subtle pt-4">
+          <button
+            type="submit"
+            className="text-sm text-ink-secondary underline-offset-2 hover:text-ink-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--brand] focus-visible:ring-offset-2"
+          >
+            Cerrar sesión
+          </button>
+        </form>
       </div>
     </main>
   );
