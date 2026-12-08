@@ -70,7 +70,7 @@ export function CajaDual() {
           e.preventDefault();
           enviar();
         }}
-        className="rounded-xl border border-border-subtle bg-bg-surface p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus-within:ring-2 focus-within:ring-[--brand]"
+        className="rounded-lg border border-border-subtle bg-bg-surface p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus-within:ring-2 focus-within:ring-[--brand]"
       >
         <div role="group" aria-label="Modo" className="mb-2 inline-flex gap-1 rounded-lg bg-bg-subtle p-1">
           <button
@@ -138,7 +138,7 @@ export function CajaDual() {
         {resultado?.ok && resultado.tipo === "candidatos" &&
           (resultado.candidatos.length === 0 ? (
             <p className="rounded-lg bg-bg-subtle p-4 text-sm text-ink-secondary">
-              No encontré a nadie con ese nombre o descripción. Prueba con otro nombre, o captura a la persona dictando.
+              No encontré a nadie con ese nombre o descripción.
             </p>
           ) : (
             <div>
