@@ -100,7 +100,7 @@ export function DelegadosVista({
       {visibles.length === 0 ? (
         <p className="text-sm text-ink-secondary">
           {delegados.length === 0
-            ? "No hay delegados abiertos. Delega un pendiente desde Pendientes con “Delegar →”."
+            ? "Sin delegados abiertos."
             : "Ningún delegado coincide con estos filtros."}
         </p>
       ) : (

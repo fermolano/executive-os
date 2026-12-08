@@ -81,7 +81,7 @@ export function PreguntasVista({ preguntas, personas, hoy, zona }: { preguntas: 
       {visibles.length === 0 ? (
         <p className="text-sm text-ink-secondary">
           {preguntas.length === 0
-            ? "Aún no hay preguntas. Anota la primera con “Nueva pregunta” o captúrala dictando."
+            ? "Sin preguntas."
             : pestana === "Abiertas" && !area && !personaId
               ? "No tienes preguntas abiertas. Estás al día."
               : "Ninguna pregunta coincide con estos filtros."}

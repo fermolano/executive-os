@@ -97,7 +97,7 @@ export function ArbolOrganigrama({
   if (arbol.length === 0) {
     return (
       <p className="max-w-md text-sm text-ink-secondary">
-        Aún no hay reportes en el organigrama. Crea una persona y elige a quién reporta.
+        Sin reportes en el organigrama.
       </p>
     );
   }
