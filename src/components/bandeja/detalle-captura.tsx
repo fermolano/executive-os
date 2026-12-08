@@ -136,7 +136,7 @@ export function DetalleCaptura({ captura, personas, registros, onTerminar }: Pro
       {captura.estado === "error" && (
         <div role="alert" className="flex flex-col items-start gap-3 rounded-lg bg-status-danger-soft p-4">
           <p className="text-sm text-status-danger">
-            No pude analizar esta captura (el servicio de IA no respondió). Tu texto quedó guardado; pulsa Reintentar.
+            No pude analizar esta anotación (el servicio de IA no respondió). Tu texto quedó guardado; pulsa Reintentar.
           </p>
           {captura.error && <p className="text-xs text-ink-secondary">{captura.error}</p>}
           <button type="button" onClick={reintentar} disabled={pendiente} className={cn(BOTON_MARCA, "h-11 md:h-9")}>
@@ -152,12 +152,12 @@ export function DetalleCaptura({ captura, personas, registros, onTerminar }: Pro
         <>
           {captura.yaAplicadas > 0 && (
             <p className="rounded-lg bg-bg-subtle px-3 py-2 text-[13px] text-ink-secondary">
-              Ya se aplicaron {captura.yaAplicadas} acciones de esta captura. Aquí quedan las que cambiaron desde la propuesta: descártalas o revísalas en su módulo.
+              Ya se aplicaron {captura.yaAplicadas} acciones de esta anotación. Aquí quedan las que cambiaron desde la propuesta: descártalas o revísalas en su módulo.
             </p>
           )}
           {acciones.length === 0 ? (
             <p className="text-sm text-ink-secondary">
-              No encontré acciones en este texto. Puedes descartarlo y capturarlo de nuevo con más detalle.
+              No encontré acciones en este texto. Puedes descartarlo y anotarlo de nuevo con más detalle.
             </p>
           ) : (
             <ul className="flex flex-col gap-3">

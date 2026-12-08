@@ -21,7 +21,7 @@ export default async function PaginaBandeja() {
         <h1 className="text-[22px] font-bold tracking-[-0.02em] text-ink-primary">Bandeja</h1>
         {porAprobar > 0 && (
           <p className="text-[13px] text-ink-secondary">
-            Tienes <span data-num>{porAprobar}</span> {porAprobar === 1 ? "captura" : "capturas"} por aprobar. Nada se guarda hasta que apruebes.
+            Tienes <span data-num>{porAprobar}</span> {porAprobar === 1 ? "anotación" : "anotaciones"} por aprobar. Nada se guarda hasta que apruebes.
           </p>
         )}
       </div>
