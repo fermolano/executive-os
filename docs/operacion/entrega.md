@@ -78,7 +78,7 @@ Se hace con el ejecutivo en su computadora y su teléfono, el constructor al lad
   ```
 
   Después, eliminar el usuario de demostración en el panel. Los datos de demostración llevan la marca `[demo]`; comprobar que no queda ninguno.
-- [ ] Desde su cuenta, en Ajustes, crear los tokens nuevos (uno por permiso: `capture:write` y `briefing:read`). Se muestran una sola vez. Pasarlos al Vault de Instinct por su link seguro, nunca por chat.
+- [ ] Desde su cuenta, en Ajustes, crear el token de Instinct con los alcances que el ejecutivo apruebe (preajuste recomendado: Lectura y anotaciones). Se muestra una sola vez. Pasarlo al Vault de Instinct por su link seguro, nunca por chat. Las instrucciones para Instinct están en `docs/operacion/instinct-instrucciones.md`.
 - [ ] En Ajustes, revocar los tokens de demostración. Confirmar que el interruptor de acceso de agentes está en el estado deseado.
 - [ ] Configurar `correo_briefing` (solo si la sección 1 lo permite).
 - [ ] Importar el organigrama real: Ajustes, Importar. Subir el CSV y revisar la vista previa (filas nuevas, actualizadas, jefes no encontrados, ciclos) antes de confirmar.
