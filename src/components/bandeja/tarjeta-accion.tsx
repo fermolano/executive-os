@@ -113,8 +113,7 @@ function SelectorPersona({
           )}
           {opciones.map((p) => (
             <option key={p.id} value={`id:${p.id}`}>
-              {p.nombre}
-              {p.cargo ? ` · ${p.cargo}` : ""}
+              {p.cargo ? `${p.nombre} (${p.cargo})` : p.nombre}
             </option>
           ))}
           {!ambigua &&

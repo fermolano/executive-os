@@ -24,6 +24,17 @@ Evitamos dos extremos: el "AI design slop" (gradientes, brillos, glassmorphism) 
 5. **Geometría nítida.** Radios de `6px` a `8px`. Prohibido `rounded-full` en botones de acción y `rounded-xl` en contenedores de datos. Solo los avatares son circulares.
 6. **La IA propone, el usuario decide.** Todo lo que viene de la IA se ve como **propuesta** (borde punteado o etiqueta "Propuesta") hasta que se aprueba. Nunca se presenta como dato confirmado.
 
+### Prioridad visual
+Cada pantalla se diseña para que el ojo sepa dónde entrar y en qué orden seguir.
+
+- **Una pantalla, una pregunta, un orden de lectura.** Antes de maquetar, escribe la pregunta que responde y el orden en que se lee (por ejemplo: quién es, qué hay para hoy, qué tengo con él o ella, su equipo, datos de contexto).
+- **Lo accionable hoy va arriba, agrupado en un solo panel destacado** (fondo sutil y barra de acento a la izquierda). Si no hay nada, el panel no se renderiza: no hay "Hoy" vacío.
+- **Estados y fechas junto a su etiqueta.** El contenido de lectura se limita a unos `720px` y se alinea a la izquierda. Se evitan las columnas pegadas al borde derecho en pantallas anchas: el chip o la fecha va justo después del texto que describe.
+- **Una acción principal visible.** Las acciones raras o destructivas (desactivar, borrar) van en un menú de desbordamiento con el ícono `MoreHorizontal` de lucide, nunca con el texto `·`.
+- **Separar y enfatizar con recursos gráficos, no con texto.** No se usa `·` ni otro carácter como separador: se usan espacio, divisores finos, paneles de fondo sutil, barras de acento, íconos, chips, alineación, peso y tamaño de letra. En `<option>` y asuntos de correo, donde no hay forma gráfica, se usa paréntesis o dos puntos.
+- **Títulos en palabras del ejecutivo**, no del sistema: "Contigo", "Su equipo", "Sobre Ana", no "Operativo directo" ni "Equipo en cascada".
+- **Estados vacíos cortos y sin consejos.** Dicen qué falta en pocas palabras: "Sin notas.", no "Aún no hay notas. Buen momento para agregar una".
+
 ---
 
 ## 2. Layout (Workspace Shell)
@@ -53,7 +64,7 @@ Evitamos dos extremos: el "AI design slop" (gradientes, brillos, glassmorphism) 
 ### Acciones contextuales
 - Prohibido dejar filas de botones sueltos en medio de la pantalla.
 - Cada acción vive en el encabezado de la sección que afecta. Por ejemplo, `+ Nueva persona` e `Importar CSV` viven en Personas, no en Hoy.
-- En listas, las acciones secundarias (editar, completar, delegar, seguimiento) aparecen al pasar el cursor en escritorio y con el menú `···` en móvil.
+- En listas, las acciones secundarias (editar, completar, delegar, seguimiento) aparecen al pasar el cursor en escritorio y con el menú de desbordamiento (ícono `MoreHorizontal`) en móvil.
 
 ---
 
@@ -174,17 +185,21 @@ Es el flujo que más importa para confiar en la herramienta.
 - **Móvil:** la lista ocupa toda la pantalla y cada captura se revisa en una hoja `vaul`.
 
 ### D. Ficha 360° de persona
-Respeta los bloques del prototipo, en este orden:
+Pregunta que responde: *"¿Qué tengo que hacer hoy con esta persona?"* Orden de lectura:
 
-1. **Encabezado:** avatar, nombre, cargo · área, jefe (enlazado) y cumpleaños con los días que faltan.
-2. **Operativo directo:** preguntas abiertas, delegados con su semáforo y mis pendientes con esta persona.
-3. **Equipo en cascada:** interruptor `Incluir equipo` (activo por defecto).
+1. **Encabezado:** avatar con iniciales correctas, nombre, cargo como texto y área como chip tenue, y "Reporta a" con enlace. La acción principal es `Editar`; `Desactivar` o `Reactivar` viven en el menú `MoreHorizontal`, con su confirmación. El cumpleaños aparece aquí como línea discreta ("Cumpleaños 8 dic") solo si no está cerca.
+2. **Hoy** (solo si hay algo): panel de fondo sutil con barra de acento. Cada fila lleva ícono y una línea corta:
+   - cumpleaños de hoy o dentro de la ventana de alerta;
+   - recordatorios de hoy, vencidos o en su ventana de aviso, con `Hecho` en la misma fila;
+   - alertas de su equipo (delegados vencidos o próximos y preguntas críticas de N+1 y N+2), como "{Nombre}, de su equipo: {tarea}" con el semáforo al lado.
+3. **Contigo:** preguntas abiertas, delegados con su semáforo y mis pendientes con esta persona, cada uno con su chip o fecha justo después del texto. Vacío: "Sin pendientes, preguntas ni delegados abiertos." Ningún ítem se repite con Hoy.
+4. **Su equipo** con contador numérico y un control discreto para ocultar o ver al equipo (activo por defecto).
    - N+1 con todos sus ítems.
    - N+2 en adelante solo con alertas y la acción `Expandir árbol`.
    - Agrupado por persona con sangría, nunca en tabla plana.
-4. **Quién es quién:** apodos y descriptores, chips de `datos_clave`, recordatorios, línea de tiempo de notas y la caja `+ Agregar dato personal`, con el aviso de no registrar salud ni otros datos sensibles.
+5. **Sobre {nombre}:** lista de definición con datos clave (chips con etiqueta), "También le dicen", resumen, recordatorios próximos (los que aún no están en Hoy), línea de tiempo de notas y la caja `+ Agregar dato personal`, con el aviso de no registrar salud ni otros datos sensibles.
 
-La ficha se abre como página en escritorio y como hoja `vaul` en móvil. El resultado de "¿qué tengo con X?" en Hoy usa este mismo componente.
+El contenido se limita a `720px` y se alinea a la izquierda. La ficha se abre como página en escritorio y como hoja `vaul` en móvil. El resultado de "¿qué tengo con X?" en Hoy usa este mismo componente.
 
 ### E. Organigrama
 En la v1 es un **árbol indentado**, no un diagrama gráfico.
@@ -235,8 +250,8 @@ No se reinventan interacciones complejas ni se dejan los estilos por defecto de 
 ## 8. Textos y microtexto
 
 - **Español neutro, en segunda persona y con tuteo:** "Tienes 3 capturas por aprobar".
-- **Números concretos en vez de adjetivos:** "4 delegados vencidos · el más antiguo hace 6 días", no "Varios asuntos atrasados".
-- **Estados vacíos accionables:** nunca "No hay datos" a secas.
+- **Números concretos en vez de adjetivos:** "4 delegados vencidos, el más antiguo hace 6 días", no "Varios asuntos atrasados".
+- **Estados vacíos concretos y cortos:** dicen qué falta, sin consejos ni relleno (ver Prioridad visual). Nunca "No hay datos" a secas.
   - Personas vacía: "Aún no hay personas. Importa el organigrama en CSV o captura la primera dictando."
   - Bandeja vacía: "No hay capturas por revisar. Estás al día."
 - **Errores claros**, que digan qué pasó y qué hacer: "No pude analizar esta captura (el servicio de IA no respondió). Tu texto quedó guardado; pulsa Reintentar."
@@ -250,7 +265,12 @@ No se reinventan interacciones complejas ni se dejan los estilos por defecto de 
 - [ ] **Superficies:** ¿se evitaron tarjetas con borde innecesarias dentro del lienzo?
 - [ ] **Geometría:** ¿radios de `6px`–`8px` y ninguna píldora en los botones de acción?
 - [ ] **Jerarquía:** ¿queda claro en un segundo cuál es el dato o la acción principal?
-- [ ] **Escaneabilidad:** ¿filas en lugar de párrafos, y fechas y contadores alineados a la derecha con `tabular-nums`?
+- [ ] **Escaneabilidad:** ¿filas en lugar de párrafos, y fechas y contadores con `tabular-nums`, pegados al texto que describen?
+- [ ] **Prioridad visual:** ¿la pantalla responde una pregunta, con orden de lectura claro y lo accionable hoy arriba en un solo panel (que no se renderiza si está vacío)?
+- [ ] **Ancho de lectura:** ¿el contenido se limita a unos `720px` y los estados y fechas no quedan a 2000px de su etiqueta?
+- [ ] **Una acción principal:** ¿hay un solo botón principal visible y lo raro o destructivo va en el menú `MoreHorizontal`?
+- [ ] **Sin `·`:** ¿la separación y el énfasis son gráficos (espacio, divisores, chips, íconos) y no con `·` ni otros caracteres?
+- [ ] **Voz del ejecutivo:** ¿los títulos usan sus palabras y los estados vacíos son cortos y sin consejos?
 - [ ] **Tipografía:** ¿todo en IBM Plex Sans, sin fuentes monoespaciadas ni ceros con punto o barra?
 - [ ] **Color:** ¿lo que está al día va en neutro, con color solo para alertas, propuestas y la acción principal?
 - [ ] **IA:** ¿todo lo propuesto por la IA se distingue de lo confirmado?

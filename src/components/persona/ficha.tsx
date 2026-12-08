@@ -1,6 +1,6 @@
-import { AlertCircle, Cake } from "lucide-react";
+import { AlertCircle, Bell, Cake, CalendarDays, CircleHelp, Send, SquareCheck, Users } from "lucide-react";
 import Link from "next/link";
-import { fechaCorta } from "@/lib/fechas";
+import { fechaCorta, sumarDias } from "@/lib/fechas";
 import type {
   Cascada,
   DelegadoFicha,
@@ -11,40 +11,76 @@ import type {
 } from "@/lib/services/personas";
 import { cn } from "@/lib/utils";
 import { FormNota, FormRecordatorio, BotonHecho, InterruptorEquipo } from "./ficha-acciones";
-import { Avatar, Chip, FOCO } from "./fila-persona";
+import { Avatar, CargoArea, Chip, FOCO } from "./fila-persona";
 
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const TIPO_NOTA: Record<string, string> = { Personal: "Dato personal", Reunion_1a1: "Reunión 1 a 1", Nota_Rapida: "Nota rápida" };
+// Cumpleaños dentro de esta ventana (días) suben al panel Hoy; coincide con la ventana de alertas de la cascada.
+const VENTANA_CUMPLE = 7;
+const ICONO = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
-function TituloSeccion({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">{children}</h2>;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function primerNombre(nombre: string): string {
+  return nombre.split(/\s+/).find((t) => /^\p{L}/u.test(t)) ?? nombre;
 }
 
-function ChipCumple({ dias, dia, mes }: { dias: number | null; dia: number | null; mes: number | null }) {
-  if (dias === null || dia === null || mes === null) return null;
-  const fecha = `${dia} ${MESES_CORTOS[mes - 1]}`;
-  const cuando = dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`;
+function cuandoCumple(dias: number): string {
+  return dias === 0 ? "Cumpleaños hoy" : dias === 1 ? "Cumpleaños mañana" : `Cumpleaños en ${dias} días`;
+}
+
+function Seccion({
+  id,
+  titulo,
+  cuenta,
+  accion,
+  children,
+}: {
+  id: string;
+  titulo: string;
+  cuenta?: number;
+  accion?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <Chip tono={dias <= 7 ? "brand" : "neutro"}>
-      <Cake size={14} strokeWidth={1.75} aria-hidden /> Cumpleaños {fecha} · {cuando}
-    </Chip>
+    <section aria-labelledby={id} className="border-t border-border-subtle pt-6">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 id={id} className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+          {titulo}
+          {cuenta !== undefined && (
+            <span className="rounded-md bg-bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary tabular-nums">
+              {cuenta}
+              <span className="sr-only"> {cuenta === 1 ? "persona" : "personas"}</span>
+            </span>
+          )}
+        </h2>
+        {accion}
+      </div>
+      <div className="mt-2">{children}</div>
+    </section>
   );
 }
 
-function Fila({ icono, titulo, chip, derecha }: { icono?: React.ReactNode; titulo: string; chip?: React.ReactNode; derecha?: string }) {
+// Estado y fecha juntos, pegados al texto que describen.
+function ChipFecha({ semaforo, fecha, hoy }: { semaforo: string | null; fecha: string | null; hoy: string }) {
+  if (!fecha) return null;
+  const f = fechaCorta(fecha, hoy);
+  if (semaforo === "Vencido") return <Chip tono="danger">Vencido {f}</Chip>;
+  if (semaforo === "Próximo") return <Chip tono="warn">Vence {f}</Chip>;
   return (
-    <li className="flex min-h-9 items-center gap-2 py-1.5 text-sm">
-      {icono}
-      <span className="min-w-0 flex-1 truncate text-ink-primary">{titulo}</span>
-      {chip}
-      {derecha && <span className="w-20 shrink-0 text-right text-[13px] text-ink-secondary tabular-nums">{derecha}</span>}
+    <span className="inline-flex items-center gap-1 text-[13px] text-ink-secondary tabular-nums">
+      <CalendarDays size={14} strokeWidth={1.75} aria-hidden /> {cap(f)}
+    </span>
+  );
+}
+
+function FilaIcono({ icono, children }: { icono: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <li className="flex min-h-11 items-start gap-3 py-2 text-sm">
+      <span className="mt-0.5 shrink-0">{icono}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">{children}</div>
     </li>
   );
-}
-
-function ChipSemaforo({ semaforo }: { semaforo: string | null }) {
-  const tono = semaforo === "Vencido" ? "danger" : semaforo === "Próximo" ? "warn" : "neutro";
-  return <Chip tono={tono}>{semaforo ?? "A tiempo"}</Chip>;
 }
 
 type Items = {
@@ -53,71 +89,84 @@ type Items = {
   delegados: DelegadoFicha[];
 };
 
+const hayItems = (i: Items) => i.preguntas.length + i.pendientes.length + i.delegados.length > 0;
+const hayAlerta = (m: MiembroEquipo) =>
+  (m.dias_cumpleanos !== null && m.dias_cumpleanos <= VENTANA_CUMPLE) || hayItems(m) || m.recordatorios.length > 0;
+
+function FilaTema({ icono, etiqueta, children }: { icono: React.ReactNode; etiqueta: string; children: React.ReactNode }) {
+  return (
+    <FilaIcono
+      icono={
+        <span className="text-ink-muted">
+          {icono}
+          <span className="sr-only">{etiqueta}: </span>
+        </span>
+      }
+    >
+      {children}
+    </FilaIcono>
+  );
+}
+
 function ListaItems({ items, hoy }: { items: Items; hoy: string }) {
   return (
     <ul className="divide-y divide-border-subtle">
       {items.delegados.map((d) => (
-        <Fila
-          key={d.id}
-          titulo={`Delegado: ${d.tarea ?? ""}`}
-          chip={<ChipSemaforo semaforo={d.semaforo} />}
-          derecha={d.fecha_limite ? fechaCorta(d.fecha_limite, hoy) : undefined}
-        />
+        <FilaTema key={d.id} icono={<Send {...ICONO} />} etiqueta="Delegado">
+          <span className="text-ink-primary">{d.tarea}</span>
+          <ChipFecha semaforo={d.semaforo} fecha={d.fecha_limite} hoy={hoy} />
+        </FilaTema>
       ))}
       {items.preguntas.map((q) => (
-        <Fila
-          key={q.id}
-          titulo={`Pregunta: ${q.pregunta}`}
-          icono={
-            q.es_critica ? (
-              <AlertCircle size={16} strokeWidth={1.75} className="shrink-0 text-status-danger" aria-label="Crítica" />
-            ) : undefined
-          }
-        />
+        <FilaTema key={q.id} icono={<CircleHelp {...ICONO} />} etiqueta="Pregunta">
+          <span className="text-ink-primary">{q.pregunta}</span>
+          {q.es_critica && (
+            <Chip tono="danger">
+              <AlertCircle size={14} strokeWidth={1.75} aria-hidden /> Crítica
+            </Chip>
+          )}
+        </FilaTema>
       ))}
       {items.pendientes.map((t) => (
-        <Fila
-          key={t.id}
-          titulo={`Pendiente: ${t.titulo}`}
-          icono={
-            t.prioridad === "Alta" ? (
-              <span className="size-2 shrink-0 rounded-full bg-status-warn" role="img" aria-label="Prioridad alta" />
-            ) : undefined
-          }
-          derecha={t.fecha_limite ? fechaCorta(t.fecha_limite, hoy) : undefined}
-        />
+        <FilaTema key={t.id} icono={<SquareCheck {...ICONO} />} etiqueta="Pendiente">
+          <span className="text-ink-primary">{t.titulo}</span>
+          {t.prioridad === "Alta" && <Chip tono="warn">Prioridad alta</Chip>}
+          <ChipFecha semaforo={t.fecha_limite && t.fecha_limite < hoy ? "Vencido" : null} fecha={t.fecha_limite} hoy={hoy} />
+        </FilaTema>
       ))}
     </ul>
   );
 }
 
-const hayItems = (i: Items) => i.preguntas.length + i.pendientes.length + i.delegados.length > 0;
-const hayAlerta = (m: MiembroEquipo) =>
-  m.dias_cumpleanos !== null || hayItems(m) || m.recordatorios.length > 0;
-
 function BloqueMiembro({ m, hoy }: { m: MiembroEquipo; hoy: string }) {
   const esN1 = m.profundidad === 1;
   return (
     <div className="py-3" style={{ paddingLeft: (m.profundidad - 1) * 20 }}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Avatar nombre={m.nombre} />
         <Link href={`/personas/${m.persona_id}`} className={cn("text-sm font-medium text-ink-primary hover:underline", FOCO)}>
           {m.nombre}
         </Link>
-        <span className="text-[13px] text-ink-muted">{[m.cargo, m.area].filter(Boolean).join(" · ")}</span>
-        {m.dias_cumpleanos !== null && (
+        <span className="text-[13px] text-ink-muted">
+          <CargoArea cargo={m.cargo} area={m.area} />
+        </span>
+        {m.dias_cumpleanos !== null && m.dias_cumpleanos <= VENTANA_CUMPLE && (
           <Chip tono="brand">
-            <Cake size={14} strokeWidth={1.75} aria-hidden /> Cumpleaños {m.dias_cumpleanos === 0 ? "hoy" : `en ${m.dias_cumpleanos} días`}
+            <Cake size={14} strokeWidth={1.75} aria-hidden /> {cuandoCumple(m.dias_cumpleanos)}
           </Chip>
         )}
         {!esN1 && (
-          <Link href={`/personas/${m.persona_id}`} className={cn("ml-auto text-[13px] font-medium text-brand hover:underline", FOCO)}>
+          <Link
+            href={`/personas/${m.persona_id}`}
+            className={cn("inline-flex min-h-11 items-center text-[13px] font-medium text-brand hover:underline sm:min-h-8", FOCO)}
+          >
             Expandir árbol
           </Link>
         )}
       </div>
       {esN1 && m.datos_clave.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5 pl-9">
+          <span className="sr-only">Datos clave: </span>
           {m.datos_clave.map((d) => (
             <Chip key={d}>{d}</Chip>
           ))}
@@ -128,7 +177,10 @@ function BloqueMiembro({ m, hoy }: { m: MiembroEquipo; hoy: string }) {
         {m.recordatorios.length > 0 && (
           <ul>
             {m.recordatorios.map((r) => (
-              <Fila key={r.id} titulo={`Recordatorio: ${r.motivo}`} derecha={fechaCorta(r.fecha_objetivo, hoy)} />
+              <FilaTema key={r.id} icono={<Bell {...ICONO} />} etiqueta="Recordatorio">
+                <span className="text-ink-primary">{r.motivo}</span>
+                <ChipFecha semaforo={r.fecha_objetivo < hoy ? "Vencido" : null} fecha={r.fecha_objetivo} hoy={hoy} />
+              </FilaTema>
             ))}
           </ul>
         )}
@@ -138,20 +190,42 @@ function BloqueMiembro({ m, hoy }: { m: MiembroEquipo; hoy: string }) {
   );
 }
 
-function Recordatorios({ lista, hoy, personaId }: { lista: RecordatorioFicha[]; hoy: string; personaId: string }) {
-  if (lista.length === 0) return <p className="text-sm text-ink-secondary">Sin recordatorios pendientes.</p>;
+function Dato({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <ul className="divide-y divide-border-subtle">
-      {lista.map((r) => (
-        <li key={r.id} className="flex min-h-11 items-center gap-2 py-1.5 text-sm">
-          <span className="min-w-0 flex-1 truncate text-ink-primary">{r.motivo}</span>
-          {r.recurrencia === "Anual" && <Chip>Cada año</Chip>}
-          <span className="w-20 shrink-0 text-right text-[13px] text-ink-secondary tabular-nums">{fechaCorta(r.fecha_objetivo, hoy)}</span>
-          <BotonHecho id={r.id} personaId={personaId} />
-        </li>
-      ))}
-    </ul>
+    <div className="grid gap-1 py-4 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-4">
+      <dt className="pt-0.5 text-[13px] font-medium text-ink-secondary">{titulo}</dt>
+      <dd className="flex min-w-0 flex-col gap-2 text-sm text-ink-primary">{children}</dd>
+    </div>
   );
+}
+
+type AlertaEquipo = {
+  clave: string;
+  miembro: { id: string; nombre: string };
+  texto: string;
+  semaforo: string | null;
+  fecha: string | null;
+  critica: boolean;
+};
+
+function alertasDelEquipo(equipo: MiembroEquipo[]): AlertaEquipo[] {
+  const delegados: AlertaEquipo[] = [];
+  const preguntas: AlertaEquipo[] = [];
+  for (const m of equipo) {
+    const miembro = { id: m.persona_id, nombre: m.nombre };
+    for (const d of m.delegados) {
+      if (d.semaforo === "Vencido" || d.semaforo === "Próximo") {
+        delegados.push({ clave: `d-${d.id}`, miembro, texto: d.tarea ?? "", semaforo: d.semaforo, fecha: d.fecha_limite, critica: false });
+      }
+    }
+    for (const q of m.preguntas) {
+      if (q.es_critica) {
+        preguntas.push({ clave: `q-${q.id}`, miembro, texto: q.pregunta, semaforo: null, fecha: null, critica: true });
+      }
+    }
+  }
+  const orden = (a: AlertaEquipo) => (a.semaforo === "Vencido" ? 0 : 1);
+  return [...delegados.sort((a, b) => orden(a) - orden(b)), ...preguntas];
 }
 
 export function FichaPersona({
@@ -170,56 +244,115 @@ export function FichaPersona({
   const { persona: p, temas_directos: t, equipo, fecha: hoy } = data;
   const visibles = equipo.filter((m) => m.profundidad === 1 || hayAlerta(m));
   const ocultos = equipo.length - visibles.length;
+  const nombre = primerNombre(p.nombre);
+
+  const cumpleEnHoy = p.dias_cumpleanos !== null && p.dias_cumpleanos <= VENTANA_CUMPLE;
+  // Recordatorios que ya piden atención: vencidos, de hoy o dentro de su ventana de aviso.
+  const enVentana = (r: RecordatorioFicha) => sumarDias(r.fecha_objetivo, -r.dias_anticipacion) <= hoy;
+  const recordatoriosHoy = t.recordatorios.filter(enVentana);
+  const recordatoriosProximos = t.recordatorios.filter((r) => !enVentana(r));
+  const alertasEquipo = alertasDelEquipo(equipo);
+  const hayHoy = cumpleEnHoy || recordatoriosHoy.length > 0 || alertasEquipo.length > 0;
 
   return (
-    <article className="flex flex-col gap-8">
+    <article className="flex max-w-[720px] flex-col gap-8">
       <header className="flex flex-wrap items-start gap-4">
         <Avatar nombre={p.nombre} tamano={48} />
         <div className="min-w-0 flex-1">
           <h1 className="text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-ink-primary">{p.nombre}</h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            {[p.cargo, p.area].filter(Boolean).join(" · ") || p.categoria}
-            {!p.activo && " · Inactivo"}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-ink-secondary">
-            {jefe && (
-              <span>
-                Jefe:{" "}
-                <Link href={`/personas/${jefe.id}`} className={cn("font-medium text-brand hover:underline", FOCO)}>
-                  {jefe.nombre}
-                </Link>
-              </span>
-            )}
-            <ChipCumple dias={p.dias_cumpleanos} dia={p.cumpleanos_dia} mes={p.cumpleanos_mes} />
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-secondary">
+            <CargoArea cargo={p.cargo} area={p.area} vacio={p.categoria} />
+            {!p.activo && <Chip>Inactivo</Chip>}
           </div>
+          {jefe && (
+            <p className="mt-2 text-[13px] text-ink-secondary">
+              Reporta a{" "}
+              <Link href={`/personas/${jefe.id}`} className={cn("font-medium text-brand hover:underline", FOCO)}>
+                {jefe.nombre}
+              </Link>
+            </p>
+          )}
+          {!cumpleEnHoy && p.cumpleanos_dia !== null && p.cumpleanos_mes !== null && (
+            <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-muted">
+              <Cake size={14} strokeWidth={1.75} aria-hidden /> Cumpleaños {p.cumpleanos_dia} {MESES_CORTOS[p.cumpleanos_mes - 1]}
+            </p>
+          )}
         </div>
         {acciones}
       </header>
 
-      <section aria-labelledby="operativo">
-        <div id="operativo">
-          <TituloSeccion>Operativo directo</TituloSeccion>
-        </div>
+      {hayHoy && (
+        <section aria-labelledby="hoy" className="rounded-r-lg border-l-[3px] border-brand bg-bg-subtle px-4 py-3">
+          <h2 id="hoy" className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+            Hoy
+          </h2>
+          <ul className="mt-1 divide-y divide-border-subtle">
+            {cumpleEnHoy && p.dias_cumpleanos !== null && (
+              <FilaIcono icono={<Cake {...ICONO} className="text-brand" />}>
+                <span className="font-medium text-ink-primary">{cuandoCumple(p.dias_cumpleanos)}</span>
+                {p.cumpleanos_dia !== null && p.cumpleanos_mes !== null && (
+                  <Chip tono="brand">
+                    {p.cumpleanos_dia} {MESES_CORTOS[p.cumpleanos_mes - 1]}
+                  </Chip>
+                )}
+              </FilaIcono>
+            )}
+            {recordatoriosHoy.map((r) => (
+              <FilaIcono key={r.id} icono={<Bell {...ICONO} className="text-ink-secondary" />}>
+                <span className="text-ink-primary">
+                  <span className="sr-only">Recordatorio: </span>
+                  {r.motivo}
+                </span>
+                <ChipFecha semaforo={r.fecha_objetivo < hoy ? "Vencido" : null} fecha={r.fecha_objetivo} hoy={hoy} />
+                {editable && <BotonHecho id={r.id} personaId={p.id} />}
+              </FilaIcono>
+            ))}
+            {alertasEquipo.map((a) => (
+              <FilaIcono
+                key={a.clave}
+                icono={
+                  <Users {...ICONO} className={a.semaforo === "Vencido" || a.critica ? "text-status-danger" : "text-status-warn"} />
+                }
+              >
+                <span className="text-ink-primary">
+                  <Link href={`/personas/${a.miembro.id}`} className={cn("font-medium hover:underline", FOCO)}>
+                    {a.miembro.nombre}
+                  </Link>
+                  , de su equipo: {a.texto}
+                </span>
+                {a.critica ? (
+                  <Chip tono="danger">
+                    <AlertCircle size={14} strokeWidth={1.75} aria-hidden /> Crítica
+                  </Chip>
+                ) : (
+                  <ChipFecha semaforo={a.semaforo} fecha={a.fecha} hoy={hoy} />
+                )}
+              </FilaIcono>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Seccion id="contigo" titulo="Contigo">
         {hayItems(t) ? (
           <ListaItems items={t} hoy={hoy} />
         ) : (
-          <p className="mt-2 text-sm text-ink-secondary">Nada abierto con {p.nombre}. Buen momento para un 1-a-1.</p>
+          <p className="py-2 text-sm text-ink-secondary">Sin pendientes, preguntas ni delegados abiertos.</p>
         )}
-      </section>
+      </Seccion>
 
-      <section aria-labelledby="cascada">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div id="cascada">
-            <TituloSeccion>Equipo en cascada</TituloSeccion>
-          </div>
-          {editable && <InterruptorEquipo incluir={incluirEquipo} />}
-        </div>
+      <Seccion
+        id="equipo"
+        titulo="Su equipo"
+        cuenta={incluirEquipo ? visibles.length : undefined}
+        accion={editable ? <InterruptorEquipo incluir={incluirEquipo} /> : undefined}
+      >
         {!incluirEquipo ? (
-          <p className="mt-2 text-sm text-ink-secondary">Equipo oculto. Activa «Incluir equipo» para verlo.</p>
+          <p className="py-2 text-sm text-ink-secondary">Equipo oculto.</p>
         ) : visibles.length === 0 ? (
-          <p className="mt-2 text-sm text-ink-secondary">{p.nombre} no tiene equipo a cargo.</p>
+          <p className="py-2 text-sm text-ink-secondary">Sin equipo a cargo.</p>
         ) : (
-          <div className="mt-1 divide-y divide-border-subtle">
+          <div className="divide-y divide-border-subtle">
             {visibles.map((m) => (
               <BloqueMiembro key={m.persona_id} m={m} hoy={hoy} />
             ))}
@@ -230,60 +363,75 @@ export function FichaPersona({
             )}
           </div>
         )}
-      </section>
+      </Seccion>
 
-      <section aria-labelledby="quien" className="flex flex-col gap-6">
-        <div id="quien">
-          <TituloSeccion>Quién es quién</TituloSeccion>
-        </div>
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
+      <Seccion id="sobre" titulo={`Sobre ${nombre}`}>
+        <dl className="divide-y divide-border-subtle">
+          {p.datos_clave.length > 0 && (
+            <Dato titulo="Datos clave">
+              <div className="flex flex-wrap gap-1.5">
+                {p.datos_clave.map((d) => (
+                  <Chip key={d}>{d}</Chip>
+                ))}
+              </div>
+            </Dato>
+          )}
           {p.apodos_descriptores && (
-            <div>
-              <dt className="text-xs font-medium text-ink-secondary">Apodos y descriptores</dt>
-              <dd className="mt-0.5 text-ink-primary">{p.apodos_descriptores}</dd>
-            </div>
+            <Dato titulo="También le dicen">
+              <p>{p.apodos_descriptores}</p>
+            </Dato>
           )}
           {p.resumen_personal && (
-            <div>
-              <dt className="text-xs font-medium text-ink-secondary">Resumen</dt>
-              <dd className="mt-0.5 text-ink-primary">{p.resumen_personal}</dd>
-            </div>
+            <Dato titulo="Resumen">
+              <p>{p.resumen_personal}</p>
+            </Dato>
           )}
+          <Dato titulo="Recordatorios">
+            {recordatoriosProximos.length === 0 ? (
+              <p className="text-ink-secondary">Sin recordatorios próximos.</p>
+            ) : (
+              <ul className="divide-y divide-border-subtle">
+                {recordatoriosProximos.map((r) => (
+                  <li key={r.id} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
+                    <Bell size={16} strokeWidth={1.75} className="shrink-0 text-ink-muted" aria-hidden />
+                    <span className="text-ink-primary">{r.motivo}</span>
+                    <ChipFecha semaforo={null} fecha={r.fecha_objetivo} hoy={hoy} />
+                    {r.recurrencia === "Anual" && <Chip>Cada año</Chip>}
+                    {editable && <BotonHecho id={r.id} personaId={p.id} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {editable && (
+              <div>
+                <FormRecordatorio personaId={p.id} />
+              </div>
+            )}
+          </Dato>
+          <Dato titulo="Notas">
+            {t.notas_recientes.length === 0 ? (
+              <p className="text-ink-secondary">Sin notas.</p>
+            ) : (
+              <ol className="flex flex-col">
+                {t.notas_recientes.map((n) => (
+                  <li key={n.id} className="flex gap-3 border-l border-border-subtle py-2 pl-3">
+                    <span className="w-16 shrink-0 text-[13px] text-ink-secondary tabular-nums">{fechaCorta(n.fecha, hoy)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-medium text-ink-muted">{TIPO_NOTA[n.tipo] ?? n.tipo}</span>
+                      <span className="block whitespace-pre-line text-ink-primary">{n.nota}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {editable && (
+              <div>
+                <FormNota personaId={p.id} />
+              </div>
+            )}
+          </Dato>
         </dl>
-        {p.datos_clave.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {p.datos_clave.map((d) => (
-              <Chip key={d}>{d}</Chip>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold text-ink-primary">Recordatorios</h3>
-          <Recordatorios lista={t.recordatorios} hoy={hoy} personaId={p.id} />
-          {editable && <FormRecordatorio personaId={p.id} />}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold text-ink-primary">Notas</h3>
-          {t.notas_recientes.length === 0 ? (
-            <p className="text-sm text-ink-secondary">Aún no hay notas. Agrega lo que quieras recordar de {p.nombre}.</p>
-          ) : (
-            <ol className="flex flex-col">
-              {t.notas_recientes.map((n) => (
-                <li key={n.id} className="flex gap-3 border-l border-border-subtle py-2 pl-3 text-sm">
-                  <span className="w-16 shrink-0 text-[13px] text-ink-secondary tabular-nums">{fechaCorta(n.fecha, hoy)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-medium text-ink-muted">{TIPO_NOTA[n.tipo] ?? n.tipo}</span>
-                    <span className="block whitespace-pre-line text-ink-primary">{n.nota}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-          {editable && <FormNota personaId={p.id} />}
-        </div>
-      </section>
+      </Seccion>
     </article>
   );
 }

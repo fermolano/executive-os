@@ -13,7 +13,7 @@ export function Hoja({
   abierto: boolean;
   onCambio: (abierto: boolean) => void;
   titulo: string;
-  descripcion: string;
+  descripcion: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (

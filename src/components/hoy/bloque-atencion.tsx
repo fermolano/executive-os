@@ -9,12 +9,12 @@ function plural(n: number, uno: string, varios: string) {
   return `${n} ${n === 1 ? uno : varios}`;
 }
 
-function Fila({ titulo, detalle, chip, href, accion }: { titulo: string; detalle?: string; chip?: React.ReactNode; href: string; accion: string }) {
+function Fila({ titulo, detalle, chip, href, accion }: { titulo: string; detalle?: React.ReactNode; chip?: React.ReactNode; href: string; accion: string }) {
   return (
     <li className="flex min-h-11 items-center gap-3 py-2">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm text-ink-primary">{titulo}</span>
-        {detalle && <span className="block truncate text-[13px] text-ink-secondary">{detalle}</span>}
+        {detalle && <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-ink-secondary">{detalle}</span>}
       </span>
       {chip}
       <Link href={href} className={cn("shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-brand hover:bg-brand-soft", FOCO)}>
@@ -72,7 +72,12 @@ export function BloqueAtencion({ briefing }: { briefing: Briefing }) {
             <Fila
               key={d.id}
               titulo={d.tarea}
-              detalle={`${d.responsable} · límite ${fechaCorta(d.fecha_limite, hoy)}`}
+              detalle={
+                <>
+                  <span>{d.responsable}</span>
+                  <span className="tabular-nums">Límite {fechaCorta(d.fecha_limite, hoy)}</span>
+                </>
+              }
               chip={<Chip tono={d.semaforo === "Vencido" ? "danger" : "warn"}>{d.semaforo}</Chip>}
               href="/delegados"
               accion="Seguir →"
@@ -86,7 +91,12 @@ export function BloqueAtencion({ briefing }: { briefing: Briefing }) {
             <Fila
               key={p.id}
               titulo={p.titulo}
-              detalle={[p.persona, p.fecha_limite ? `límite ${fechaCorta(p.fecha_limite, hoy)}` : null].filter(Boolean).join(" · ")}
+              detalle={
+                <>
+                  {p.persona && <span>{p.persona}</span>}
+                  {p.fecha_limite && <span className="tabular-nums">Límite {fechaCorta(p.fecha_limite, hoy)}</span>}
+                </>
+              }
               chip={p.vencido ? <Chip tono="danger">Vencido</Chip> : <Chip tono="warn">{p.prioridad}</Chip>}
               href="/pendientes"
               accion="Abrir →"
@@ -100,7 +110,12 @@ export function BloqueAtencion({ briefing }: { briefing: Briefing }) {
             <Fila
               key={q.id}
               titulo={q.tema}
-              detalle={[q.persona, q.area].filter(Boolean).join(" · ")}
+              detalle={
+                <>
+                  {q.persona && <span>{q.persona}</span>}
+                  {q.area && <Chip>{q.area}</Chip>}
+                </>
+              }
               chip={<AlertCircle size={16} strokeWidth={1.75} className="text-status-danger" aria-label="Crítica" />}
               href="/preguntas"
               accion="Responder →"

@@ -5,7 +5,7 @@ import { buscarPersonasConRelevancia } from "./personas";
 type Db = SupabaseClient<Database>;
 
 export type ResultadosBusqueda = {
-  personas: { id: string; nombre: string; detalle: string }[];
+  personas: { id: string; nombre: string; cargo: string; area: string }[];
   preguntas: { id: string; texto: string }[];
   delegados: { id: string; texto: string; responsable: string | null }[];
 };
@@ -37,7 +37,7 @@ export async function buscarTodo(db: Db, texto: string): Promise<ResultadosBusqu
     for (const p of data ?? []) nombres.set(p.id, p.nombre);
   }
   return {
-    personas: personas.map((p) => ({ id: p.id, nombre: p.nombre, detalle: [p.cargo, p.area].filter(Boolean).join(" · ") })),
+    personas: personas.map((p) => ({ id: p.id, nombre: p.nombre, cargo: p.cargo, area: p.area })),
     preguntas: (preguntas.data ?? []).map((q) => ({ id: q.id, texto: q.pregunta || q.tema })),
     delegados: (delegados.data ?? []).flatMap((d) =>
       d.id && d.tarea ? [{ id: d.id, texto: d.tarea, responsable: d.persona_id ? (nombres.get(d.persona_id) ?? null) : null }] : [],

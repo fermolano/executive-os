@@ -33,7 +33,7 @@ describe("renderBriefingCorreo", () => {
 
   it("asunto con día de la semana y fecha corta de la fecha del briefing", () => {
     const { asunto } = renderBriefingCorreo(base(), { incluirDetallePersonal: true });
-    expect(asunto).toBe("Executive OS · Briefing del martes 8 dic");
+    expect(asunto).toBe("Executive OS: Briefing del martes 8 dic");
   });
 
   it("el HTML escapa <script> en un título", () => {

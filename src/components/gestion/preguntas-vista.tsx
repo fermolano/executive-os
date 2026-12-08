@@ -98,8 +98,10 @@ export function PreguntasVista({ preguntas, personas, hoy, zona }: { preguntas: 
               {q.persona_id && <Avatar nombre={nombres.get(q.persona_id) ?? "?"} />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-ink-primary">{q.tema}</span>
-                <span className="block truncate text-[13px] text-ink-muted">
-                  {[q.persona_id ? nombres.get(q.persona_id) : null, q.area, q.pregunta].filter(Boolean).join(" · ")}
+                <span className="flex items-center gap-2 text-[13px] text-ink-muted">
+                  {q.persona_id && nombres.get(q.persona_id) && <span className="shrink-0">{nombres.get(q.persona_id)}</span>}
+                  {q.area && <span className="shrink-0 rounded-md bg-bg-subtle px-2 py-0.5 text-xs font-medium">{q.area}</span>}
+                  {q.pregunta && <span className="min-w-0 truncate">{q.pregunta}</span>}
                 </span>
               </span>
               {q.estado === "Respondida" ? (
@@ -212,7 +214,16 @@ function HojaResponder({ pregunta, onCerrar, nombre }: { pregunta: Pregunta | nu
       abierto={pregunta !== null}
       onCambio={(a) => !a && onCerrar()}
       titulo={pregunta?.tema ?? "Responder"}
-      descripcion={[nombre, pregunta?.pregunta].filter(Boolean).join(" · ") || "Escribe la respuesta."}
+      descripcion={
+        nombre || pregunta?.pregunta ? (
+          <span className="flex flex-col gap-0.5">
+            {nombre && <span className="font-medium text-ink-primary">{nombre}</span>}
+            {pregunta?.pregunta && <span>{pregunta.pregunta}</span>}
+          </span>
+        ) : (
+          "Escribe la respuesta."
+        )
+      }
     >
       {pregunta && <FormularioRespuesta key={pregunta.id} id={pregunta.id} onCerrar={onCerrar} />}
     </Hoja>

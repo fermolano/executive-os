@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diaSemana, fechaCorta, fechaEnZona, hoyEn } from "./fechas";
+import { diaSemana, fechaCorta, fechaEnZona, hoyEn, sumarDias } from "./fechas";
 
 describe("hoyEn", () => {
   it("devuelve la fecha civil en la zona indicada", () => {
@@ -34,5 +34,12 @@ describe("fechaEnZona", () => {
   it("convierte un timestamptz UTC a la fecha civil de la zona", () => {
     expect(fechaEnZona("2026-12-09T03:30:00Z", "America/Bogota")).toBe("2026-12-08");
     expect(fechaEnZona("2026-12-09T05:00:00Z", "America/Bogota")).toBe("2026-12-09");
+  });
+});
+
+describe("sumarDias", () => {
+  it("suma y resta días cruzando mes y año", () => {
+    expect(sumarDias("2026-12-30", 3)).toBe("2027-01-02");
+    expect(sumarDias("2026-12-08", -8)).toBe("2026-11-30");
   });
 });

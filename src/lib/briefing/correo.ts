@@ -28,6 +28,10 @@ const BORDE = "#E2E8F0";
 
 type Fila = { html: string };
 
+// Separa las piezas de una fila con espacio, no con un carácter: cada pieza es un bloque en línea con margen.
+const unir = (partes: string[]) =>
+  partes.map((x) => `<span style="display:inline-block;margin:0 16px 2px 0">${x}</span>`).join("");
+
 function seccion(titulo: string, filas: Fila[]): string {
   const cuerpo = filas.length
     ? filas
@@ -49,26 +53,26 @@ export function renderBriefingCorreo(
   b: Briefing,
   opts: { incluirDetallePersonal: boolean },
 ): { asunto: string; html: string; texto: string } {
-  const asunto = `Executive OS · Briefing del ${diaSemana(b.fecha)} ${fechaCorta(b.fecha, "1900-01-01")}`;
+  const asunto = `Executive OS: Briefing del ${diaSemana(b.fecha)} ${fechaCorta(b.fecha, "1900-01-01")}`;
   const texto = renderBriefingTexto(b, opts);
 
   const pendientes = b.pendientes_criticos.map((t) => ({
-    html: [
+    html: unir([
       libre(t.titulo),
       meta(`prioridad ${est(t.prioridad)}`),
       t.vencido ? alerta(`vence ${fechaTxt(t.fecha_limite)} (VENCIDO)`, DANGER) : meta(`vence ${fechaTxt(t.fecha_limite)}`),
       ...(t.persona ? [meta(`persona: ${nom(t.persona)}`)] : []),
-    ].join(" · "),
+    ]),
   }));
 
   const delegados = b.delegados_alerta.map((d) => ({
-    html: [
+    html: unir([
       libre(d.tarea),
       meta(`responsable: ${nom(d.responsable)}`),
       meta(`estado: ${est(d.semaforo)}`),
       meta(`límite ${fechaTxt(d.fecha_limite)}`),
       ...(d.fecha_checkin ? [meta(`check-in ${est(d.fecha_checkin)}`)] : []),
-    ].join(" · "),
+    ]),
   }));
 
   const cumples = b.cumpleanos.map((c) => {
@@ -80,20 +84,20 @@ export function renderBriefingCorreo(
     if (opts.incluirDetallePersonal && c.datos_clave.length) {
       partes.push(meta(`datos clave: ${c.datos_clave.map(libre).join("; ")}`));
     }
-    return { html: partes.join(" · ") };
+    return { html: unir(partes) };
   });
 
   const recordatorios = b.recordatorios.map((r) => ({
-    html: [
+    html: unir([
       `<strong>${nom(r.persona)}</strong>`,
       `motivo: ${libre(r.motivo)}`,
       meta(`fecha ${fechaTxt(r.fecha_objetivo)}`),
       meta(est(r.recurrencia)),
-    ].join(" · "),
+    ]),
   }));
 
   const preguntas = b.preguntas_criticas.map((q) => ({
-    html: [libre(q.tema), meta(`área: ${libre(q.area)}`), ...(q.persona ? [meta(`persona: ${nom(q.persona)}`)] : [])].join(" · "),
+    html: unir([libre(q.tema), meta(`área: ${libre(q.area)}`), ...(q.persona ? [meta(`persona: ${nom(q.persona)}`)] : [])]),
   }));
 
   const n = b.capturas_por_aprobar;

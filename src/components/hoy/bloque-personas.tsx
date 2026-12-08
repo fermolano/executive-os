@@ -37,8 +37,11 @@ export function BloquePersonas({ briefing }: { briefing: Briefing }) {
                 <Link href={`/personas/${r.persona_id}`} className={cn("block truncate text-ink-primary hover:underline", FOCO)}>
                   {r.persona}
                 </Link>
-                <span className="block truncate text-[13px] text-ink-secondary">
-                  {r.motivo} · {fechaCorta(r.fecha_objetivo, hoy)}
+                <span className="flex items-center gap-2 text-[13px] text-ink-secondary">
+                  <span className="min-w-0 truncate">{r.motivo}</span>
+                  <span className="shrink-0 rounded-md bg-bg-subtle px-2 py-0.5 text-xs font-medium tabular-nums">
+                    {fechaCorta(r.fecha_objetivo, hoy)}
+                  </span>
                 </span>
               </span>
               <BotonHecho id={r.id} personaId={r.persona_id} />

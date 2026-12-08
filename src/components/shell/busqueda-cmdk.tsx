@@ -121,8 +121,13 @@ export function BusquedaCmdk() {
             {res.personas.map((p) => (
               <Command.Item key={p.id} value={`persona-${p.id}`} onSelect={() => ir(`/personas/${p.id}`)} className={ITEM}>
                 <Users size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-ink-secondary" />
-                <span className="min-w-0 flex-1 truncate">{p.nombre}</span>
-                {p.detalle && <span className="truncate text-[13px] text-ink-muted">{p.detalle}</span>}
+                <span className="min-w-0 truncate">{p.nombre}</span>
+                {(p.cargo || p.area) && (
+                  <span className="flex min-w-0 items-center gap-2 text-[13px] text-ink-muted">
+                    {p.cargo && <span className="truncate">{p.cargo}</span>}
+                    {p.area && <span className="shrink-0 rounded-md bg-bg-subtle px-2 py-0.5 text-xs font-medium">{p.area}</span>}
+                  </span>
+                )}
               </Command.Item>
             ))}
           </Command.Group>
