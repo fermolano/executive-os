@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requerirAal2 } from "@/lib/auth/sesion";
 import { crearClienteServidor } from "@/lib/db/server";
 import { InterruptorAgentes } from "./acceso-agentes";
@@ -105,6 +106,16 @@ export default async function PaginaAjustes() {
             </table>
           </div>
         )}
+      </section>
+
+      <section aria-labelledby="h-importar" className="border-t border-border-subtle pt-8">
+        <h2 id="h-importar" className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
+          Importar organigrama
+        </h2>
+        <p className="mt-1 text-[13px] text-ink-secondary">Carga personas y jefes desde un CSV, con vista previa.</p>
+        <Link href="/ajustes/importar" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
+          Importar CSV
+        </Link>
       </section>
 
       <section aria-labelledby="h-log" className="border-t border-border-subtle pt-8">

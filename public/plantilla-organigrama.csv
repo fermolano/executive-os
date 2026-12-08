@@ -1,0 +1,4 @@
+nombre,cargo,area,categoria,reporta_a,cumpleanos_dd_mm,apodos_descriptores,datos_clave,email,telefono
+Laura Ejemplo,Directora de Operaciones,Operaciones,Interno,,09/12,Lau; la directora,Prefiere reuniones cortas; Tiene dos hijos,laura@ejemplo.com,+57 300 000 0001
+Mario Muestra,Jefe de Logística,Operaciones,Interno,Laura Ejemplo,15/03,,Viaja los lunes,mario@ejemplo.com,
+Proveedor Demo,Gerente de Cuenta,,Proveedor,-,,,,,
