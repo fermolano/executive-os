@@ -14,12 +14,12 @@ export function BloquePersonas({ briefing }: { briefing: Briefing }) {
   const { cumpleanos, recordatorios, fecha: hoy } = briefing;
   const vacio = cumpleanos.length === 0 && recordatorios.length === 0;
   return (
-    <section aria-labelledby="titulo-personas-hoy" className="rounded-xl border border-border-subtle p-4">
+    <section aria-labelledby="titulo-personas-hoy" className="border-t border-border-subtle pt-4">
       <h2 id="titulo-personas-hoy" className="text-[15px] font-semibold tracking-[-0.01em] text-ink-primary">
         Personas hoy
       </h2>
       {vacio ? (
-        <p className="mt-2 text-sm text-ink-secondary">Sin cumpleaños ni recordatorios por ahora.</p>
+        <p className="mt-2 text-sm text-ink-secondary">Sin cumpleaños ni recordatorios.</p>
       ) : (
         <ul className="mt-2 divide-y divide-border-subtle">
           {cumpleanos.map((c) => (
@@ -37,8 +37,11 @@ export function BloquePersonas({ briefing }: { briefing: Briefing }) {
                 <Link href={`/personas/${r.persona_id}`} className={cn("block truncate text-ink-primary hover:underline", FOCO)}>
                   {r.persona}
                 </Link>
-                <span className="block truncate text-[13px] text-ink-secondary">
-                  {r.motivo} · {fechaCorta(r.fecha_objetivo, hoy)}
+                <span className="flex items-center gap-2 text-[13px] text-ink-secondary">
+                  <span className="min-w-0 truncate">{r.motivo}</span>
+                  <span className="shrink-0 rounded-md bg-bg-subtle px-2 py-0.5 text-xs font-medium tabular-nums">
+                    {fechaCorta(r.fecha_objetivo, hoy)}
+                  </span>
                 </span>
               </span>
               <BotonHecho id={r.id} personaId={r.persona_id} />

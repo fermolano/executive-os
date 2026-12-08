@@ -17,7 +17,7 @@ export default async function PaginaPendientes() {
   const responsables = personas.map((p) => ({
     id: p.id,
     nombre: p.nombre,
-    detalle: [p.cargo, p.area].filter(Boolean).join(" · "),
+    detalle: [p.cargo, p.area].filter(Boolean).join(", "),
     activo: p.activo,
   }));
   return (

@@ -56,14 +56,15 @@ executive-os/
 ```env
 # --- Supabase ---
 NEXT_PUBLIC_SUPABASE_URL="https://TU_PROYECTO.supabase.co"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="tu_anon_key_publica"
-SUPABASE_SERVICE_ROLE_KEY="tu_service_role_key_solo_servidor"
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="tu_clave_publicable"
+SUPABASE_SECRET_KEY="tu_clave_secreta_solo_servidor"
 
-# --- Proveedor de IA (elige tu API comercial con política Zero-Retention) ---
-AI_PROVIDER="openai" # o "anthropic" / "gemini"
-OPENAI_API_KEY="sk-..."
-ANTHROPIC_API_KEY="sk-ant-..."
+# --- Proveedor de IA (API comercial de pago, con política Zero-Retention) ---
+LLM_PROVIDER="gemini" # o "anthropic"
 GEMINI_API_KEY="AIza..."
+GEMINI_MODEL="..."
+ANTHROPIC_API_KEY="sk-ant-..."
+ANTHROPIC_MODEL="..."
 
 # --- Configuración General ---
 NEXT_PUBLIC_APP_NAME="Executive OS"

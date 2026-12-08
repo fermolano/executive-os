@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { crearCapturaAccion } from "@/app/(app)/bandeja/actions";
 import { consultarAccion, fichaPersonaAccion, type ResultadoConsultaUi } from "@/app/(app)/hoy/actions";
 import { BOTON_BLANCO, BOTON_MARCA, FOCO } from "@/components/gestion/estilos";
-import { Avatar } from "@/components/persona/fila-persona";
+import { Avatar, CargoArea } from "@/components/persona/fila-persona";
 import { MAX_CAPTURA } from "@/lib/services/capturas";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +70,7 @@ export function CajaDual() {
           e.preventDefault();
           enviar();
         }}
-        className="rounded-xl border border-border-subtle bg-bg-surface p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus-within:ring-2 focus-within:ring-[--brand]"
+        className="rounded-lg border border-border-subtle bg-bg-surface p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus-within:ring-2 focus-within:ring-[--brand]"
       >
         <div role="group" aria-label="Modo" className="mb-2 inline-flex gap-1 rounded-lg bg-bg-subtle p-1">
           <button
@@ -138,7 +138,7 @@ export function CajaDual() {
         {resultado?.ok && resultado.tipo === "candidatos" &&
           (resultado.candidatos.length === 0 ? (
             <p className="rounded-lg bg-bg-subtle p-4 text-sm text-ink-secondary">
-              No encontré a nadie con ese nombre o descripción. Prueba con otro nombre, o captura a la persona dictando.
+              No encontré a nadie con ese nombre o descripción.
             </p>
           ) : (
             <div>
@@ -155,9 +155,9 @@ export function CajaDual() {
                       <Avatar nombre={c.nombre} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-ink-primary">{c.nombre}</span>
-                        <span className="block truncate text-[13px] text-ink-muted">
-                          {[c.cargo, c.area].filter(Boolean).join(" · ") || "Sin cargo"}
-                          {c.apodos_descriptores ? ` · ${c.apodos_descriptores}` : ""}
+                        <span className="flex items-center gap-2 text-[13px] text-ink-muted">
+                          <CargoArea cargo={c.cargo} area={c.area} vacio="Sin cargo" />
+                          {c.apodos_descriptores && <span className="min-w-0 truncate italic">{c.apodos_descriptores}</span>}
                         </span>
                       </span>
                     </button>

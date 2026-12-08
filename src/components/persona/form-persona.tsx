@@ -1,6 +1,7 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
+import { MoreHorizontal, Pencil, Plus, UserCheck, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -275,13 +276,42 @@ export function AccionesPersona({ persona, jefes }: { persona: PersonaEditable; 
   }
 
   return (
-    <div className="flex gap-2">
-      <button type="button" onClick={() => setAbierto(true)} className={BOTON_BLANCO}>
+    <div className="flex items-center gap-2">
+      <button type="button" onClick={() => setAbierto(true)} className={cn(BOTON_BLANCO, "min-h-11 sm:min-h-9")}>
         <Pencil size={16} strokeWidth={1.75} aria-hidden /> Editar
       </button>
-      <button type="button" onClick={alternar} disabled={pendiente} className={BOTON_BLANCO}>
-        {persona.activo ? "Desactivar" : "Reactivar"}
-      </button>
+      <Menu.Root>
+        <Menu.Trigger
+          disabled={pendiente}
+          aria-label="Más acciones"
+          className={cn(
+            "inline-flex size-11 items-center justify-center rounded-lg text-ink-secondary hover:bg-bg-subtle hover:text-ink-primary disabled:opacity-60 sm:size-9",
+            FOCO,
+          )}
+        >
+          <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner align="end" sideOffset={4} className="z-50">
+            <Menu.Popup className="min-w-44 rounded-lg border border-border-subtle bg-bg-surface p-1 shadow-[0_4px_12px_rgba(15,23,42,0.08)] outline-none">
+              <Menu.Item
+                onClick={alternar}
+                className={cn(
+                  "flex min-h-11 cursor-default items-center gap-2 rounded-md px-3 text-sm outline-none data-[highlighted]:bg-bg-subtle sm:min-h-9",
+                  persona.activo ? "text-status-danger" : "text-ink-primary",
+                )}
+              >
+                {persona.activo ? (
+                  <UserX size={16} strokeWidth={1.75} aria-hidden />
+                ) : (
+                  <UserCheck size={16} strokeWidth={1.75} aria-hidden />
+                )}
+                {persona.activo ? "Desactivar" : "Reactivar"}
+              </Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
       <Hoja abierto={abierto} alCambiar={setAbierto} titulo="Editar persona">
         <FormPersona persona={persona} jefes={jefes} alTerminar={() => setAbierto(false)} />
       </Hoja>

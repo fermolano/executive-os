@@ -99,8 +99,8 @@ export function Directorio({ personas }: { personas: PersonaDirectorio[] }) {
           {personas.length === 0
             ? "Aún no hay personas. Importa el organigrama en CSV o anota la primera dictando."
             : buscando
-              ? "Nadie coincide con esa búsqueda. Prueba con otro nombre o un rasgo distinto."
-              : "Nadie coincide con esos filtros. Quita alguno para ver más personas."}
+              ? "Nadie coincide con esa búsqueda."
+              : "Nadie coincide con esos filtros."}
         </p>
       ) : (
         <ul className="mt-2 divide-y divide-border-subtle">

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/db/server";
+import { prepararEnrolamiento, type Enrolamiento } from "./enrolamiento";
 
 export type EstadoForm = { error: string | null };
 
@@ -26,29 +27,9 @@ export async function iniciarSesion(
   redirect("/login/mfa");
 }
 
-export type Enrolamiento = {
-  factorId: string;
-  qr: string;
-  secreto: string;
-} | { error: string };
-
 export async function iniciarEnrolamiento(): Promise<Enrolamiento> {
   const supabase = await crearClienteServidor();
-  const { data: factores } = await supabase.auth.mfa.listFactors();
-  // Limpia intentos previos sin verificar para poder enrolar de nuevo.
-  for (const f of factores?.all ?? []) {
-    if (f.factor_type === "totp" && f.status === "unverified") {
-      await supabase.auth.mfa.unenroll({ factorId: f.id });
-    }
-  }
-  const { data, error } = await supabase.auth.mfa.enroll({
-    factorType: "totp",
-    friendlyName: "App de autenticación",
-  });
-  if (error || !data) {
-    return { error: "No pude generar el código QR. Recarga la página para reintentar." };
-  }
-  return { factorId: data.id, qr: data.totp.qr_code, secreto: data.totp.secret };
+  return prepararEnrolamiento(supabase.auth);
 }
 
 export async function verificarCodigo(

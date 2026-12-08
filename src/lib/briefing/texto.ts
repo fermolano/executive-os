@@ -24,6 +24,13 @@ export function plano(s: string | null | undefined): string {
   return compactar(s ?? "");
 }
 
+// Nombres de personas: fuera de « » (la especificación lo permite), pero sin controles ni bidi
+// y con tope de 160 caracteres.
+export function nombrePlano(s: string | null | undefined, max = 160): string {
+  const letras = Array.from(compactar(s ?? ""));
+  return letras.length > max ? `${letras.slice(0, max).join("")}…` : letras.join("");
+}
+
 function fecha(s: string | null): string {
   return s ? plano(s) : "sin fecha";
 }
@@ -47,14 +54,14 @@ export function renderBriefingTexto(
       `prioridad ${plano(t.prioridad)}`,
       `vence ${fecha(t.fecha_limite)}${t.vencido ? " (VENCIDO)" : ""}`,
     ];
-    if (t.persona) partes.push(`persona: ${plano(t.persona)}`);
+    if (t.persona) partes.push(`persona: ${nombrePlano(t.persona)}`);
     return partes.join(" | ");
   });
 
   const delegados = b.delegados_alerta.map((d) => {
     const partes = [
       `- ${limpiarTextoLibre(d.tarea)}`,
-      `responsable: ${plano(d.responsable)}`,
+      `responsable: ${nombrePlano(d.responsable)}`,
       `estado: ${plano(d.semaforo)}`,
       `limite ${fecha(d.fecha_limite)}`,
     ];
@@ -64,7 +71,7 @@ export function renderBriefingTexto(
 
   const cumples = b.cumpleanos.map((c) => {
     const detalle = [c.cargo, c.area].filter((x) => plano(x)).map((x) => limpiarTextoLibre(x));
-    let linea = `- ${plano(c.nombre)}${detalle.length ? ` (${detalle.join(", ")})` : ""} | ${diasCumple(c.dias_faltantes)}`;
+    let linea = `- ${nombrePlano(c.nombre)}${detalle.length ? ` (${detalle.join(", ")})` : ""} | ${diasCumple(c.dias_faltantes)}`;
     if (opts.incluirDetallePersonal && c.datos_clave.length) {
       linea += ` | datos clave: ${c.datos_clave.map((x) => limpiarTextoLibre(x)).join("; ")}`;
     }
@@ -73,12 +80,12 @@ export function renderBriefingTexto(
 
   const recordatorios = b.recordatorios.map(
     (r) =>
-      `- ${plano(r.persona)} | motivo: ${limpiarTextoLibre(r.motivo)} | fecha ${fecha(r.fecha_objetivo)} | ${plano(r.recurrencia)}`,
+      `- ${nombrePlano(r.persona)} | motivo: ${limpiarTextoLibre(r.motivo)} | fecha ${fecha(r.fecha_objetivo)} | ${plano(r.recurrencia)}`,
   );
 
   const preguntas = b.preguntas_criticas.map((q) => {
     const partes = [`- ${limpiarTextoLibre(q.tema)}`, `area: ${limpiarTextoLibre(q.area)}`];
-    if (q.persona) partes.push(`persona: ${plano(q.persona)}`);
+    if (q.persona) partes.push(`persona: ${nombrePlano(q.persona)}`);
     return partes.join(" | ");
   });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
+import { Check, Eye, EyeOff, Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -20,29 +20,22 @@ const BOTON_FONDO = cn(
   FOCO,
 );
 
+// Control discreto: solo cambia si la ficha trae o no al equipo (?equipo=0|1).
 export function InterruptorEquipo({ incluir }: { incluir: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
+  const Icono = incluir ? EyeOff : Eye;
   return (
     <button
       type="button"
-      role="switch"
-      aria-checked={incluir}
       onClick={() => router.replace(`${pathname}?equipo=${incluir ? 0 : 1}`, { scroll: false })}
-      className={cn("flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm text-ink-secondary", FOCO)}
+      className={cn(
+        "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-ink-secondary hover:bg-bg-subtle hover:text-ink-primary sm:min-h-8",
+        FOCO,
+      )}
     >
-      <span
-        aria-hidden
-        className={cn("relative h-5 w-9 rounded-full transition-colors duration-150", incluir ? "bg-brand" : "bg-border-strong")}
-      >
-        <span
-          className={cn(
-            "absolute top-0.5 size-4 rounded-full bg-white transition-all duration-150",
-            incluir ? "left-[18px]" : "left-0.5",
-          )}
-        />
-      </span>
-      Incluir equipo
+      <Icono size={16} strokeWidth={1.75} aria-hidden />
+      {incluir ? "Ocultar equipo" : "Ver equipo"}
     </button>
   );
 }
@@ -60,7 +53,7 @@ export function BotonHecho({ id, personaId }: { id: string; personaId: string })
           else toast.success(r.reprogramado ? "Hecho. Se repite el próximo año." : "Recordatorio completado");
         })
       }
-      className={cn(BOTON_BLANCO, "h-8 px-2.5 text-xs")}
+      className={cn(BOTON_BLANCO, "h-8 min-h-11 px-2.5 text-xs sm:min-h-8")}
     >
       <Check size={14} strokeWidth={1.75} aria-hidden /> Hecho
     </button>

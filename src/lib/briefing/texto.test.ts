@@ -148,3 +148,24 @@ describe("renderBriefingTexto", () => {
     expect(t).not.toMatch(/[\u0000-\u0009\u000B-\u001F]/);
   });
 });
+
+describe("nombres en el briefing de texto", () => {
+  it("topa los nombres a 160 caracteres con … y quita controles y bidi, sin « »", () => {
+    const nombre = `${"N".repeat(300)}`;
+    const t = renderBriefingTexto(
+      {
+        ...vacio,
+        cumpleanos: [{ persona_id: "p", nombre: `A\u202EB\nC${nombre}`, cargo: "", area: "", dias_faltantes: 0, datos_clave: [] }],
+        delegados_alerta: [
+          { id: "d", tarea: "t", responsable: nombre, semaforo: "Rojo", fecha_limite: "2026-12-09", fecha_checkin: null },
+        ],
+      } as unknown as Briefing,
+      { incluirDetallePersonal: false },
+    );
+    expect(t).not.toContain(nombre);
+    expect(t).toContain(`responsable: ${"N".repeat(160)}… |`);
+    expect(t).toContain("- A B CNNN");
+    expect(t).not.toMatch(/\u202E/);
+    expect(t).not.toContain("responsable: «");
+  });
+});

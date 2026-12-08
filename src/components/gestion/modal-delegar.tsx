@@ -78,8 +78,7 @@ function FormularioDelegar({
           </option>
           {responsables.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.nombre}
-              {r.detalle ? ` · ${r.detalle}` : ""}
+              {r.detalle ? `${r.nombre} (${r.detalle})` : r.nombre}
             </option>
           ))}
         </select>

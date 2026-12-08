@@ -50,7 +50,7 @@ export default async function PaginaPersonas({ searchParams }: { searchParams: P
   let organigrama: React.ReactNode = null;
   if (vista === "organigrama") {
     if (!yo) {
-      organigrama = <p className="text-sm text-ink-secondary">Aún no hay nodo raíz. Cierra sesión y vuelve a entrar para crearlo.</p>;
+      organigrama = <p className="text-sm text-ink-secondary">Sin nodo raíz.</p>;
     } else {
       const [filas, vencidos, zona] = await Promise.all([
         obtenerFilasOrganigrama(db),

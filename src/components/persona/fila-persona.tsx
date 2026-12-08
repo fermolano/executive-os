@@ -5,11 +5,15 @@ import { cn } from "@/lib/utils";
 export const FOCO =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--brand] focus-visible:ring-offset-2";
 
+// Solo cuentan las palabras que empiezan con letra: "(demo)" o "- 2" no aportan iniciales.
 export function iniciales(nombre: string): string {
-  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  const partes = nombre
+    .trim()
+    .split(/\s+/)
+    .filter((t) => /^\p{L}/u.test(t));
   if (partes.length === 0) return "?";
-  const primera = partes[0][0] ?? "";
-  const ultima = partes.length > 1 ? (partes[partes.length - 1][0] ?? "") : "";
+  const primera = Array.from(partes[0])[0];
+  const ultima = partes.length > 1 ? Array.from(partes[partes.length - 1])[0] : "";
   return (primera + ultima).toUpperCase();
 }
 
@@ -32,7 +36,7 @@ export function Chip({ children, tono = "neutro" }: { children: React.ReactNode;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums",
         tono === "neutro" && "bg-bg-subtle text-ink-secondary",
         tono === "warn" && "bg-status-warn-soft text-status-warn",
         tono === "danger" && "bg-status-danger-soft text-status-danger",
@@ -44,8 +48,18 @@ export function Chip({ children, tono = "neutro" }: { children: React.ReactNode;
   );
 }
 
+// Cargo como texto y área como chip tenue: dos piezas visuales, sin separador de texto.
+export function CargoArea({ cargo, area, vacio }: { cargo?: string | null; area?: string | null; vacio?: string }) {
+  if (!cargo && !area) return vacio ? <span>{vacio}</span> : null;
+  return (
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      {cargo && <span className="min-w-0 truncate">{cargo}</span>}
+      {area && <Chip>{area}</Chip>}
+    </span>
+  );
+}
+
 export function FilaPersona({ persona }: { persona: PersonaDirectorio }) {
-  const detalle = [persona.cargo, persona.area].filter(Boolean).join(" · ");
   return (
     <li>
       <Link
@@ -60,9 +74,13 @@ export function FilaPersona({ persona }: { persona: PersonaDirectorio }) {
           <span className={cn("block truncate text-sm font-medium", persona.activo ? "text-ink-primary" : "text-ink-muted")}>
             {persona.nombre}
           </span>
-          <span className="block truncate text-[13px] text-ink-muted">
-            {detalle || persona.empresa_externa || "Sin cargo"}
-            {persona.apodos_descriptores ? ` · ${persona.apodos_descriptores}` : ""}
+          <span className="flex items-center gap-2 text-[13px] text-ink-muted">
+            <CargoArea
+              cargo={persona.cargo}
+              area={persona.area}
+              vacio={persona.empresa_externa || "Sin cargo"}
+            />
+            {persona.apodos_descriptores && <span className="min-w-0 truncate italic">{persona.apodos_descriptores}</span>}
           </span>
         </span>
         {!persona.activo && <Chip>Inactivo</Chip>}

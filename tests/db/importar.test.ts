@@ -165,4 +165,21 @@ describe("importar_personas (PGlite)", () => {
     const f = (await db.query<{ jefe_id: string; cargo: string }>("select jefe_id, cargo from public.personas where id = $1", [id])).rows[0];
     expect(f).toEqual({ jefe_id: jefe, cargo: "Nuevo cargo" });
   });
+
+  it("al actualizar, datos_clave es la unión sin duplicados y conserva el orden", async () => {
+    const id = (await db.query<{ id: string }>(
+      "insert into public.personas (user_id, nombre, datos_clave) values ($1, 'Con Datos', array['A']) returning id",
+      [uid],
+    )).rows[0].id;
+    const leer = async () =>
+      (await db.query<{ datos_clave: string[] }>("select datos_clave from public.personas where id = $1", [id])).rows[0].datos_clave;
+    await aplicar({ personas: [persona("k", "Con Datos", "mantener", null, { id, datos_clave: ["B", "a"] })] });
+    expect(await leer()).toEqual(["A", "B"]);
+    // Recortando espacios y sin distinguir mayúsculas; los nuevos van al final
+    await aplicar({ personas: [persona("k", "Con Datos", "mantener", null, { id, datos_clave: [" b ", "C", "c"] })] });
+    expect(await leer()).toEqual(["A", "B", "C"]);
+    // Lista vacía = no cambia
+    await aplicar({ personas: [persona("k", "Con Datos", "mantener", null, { id, datos_clave: [] })] });
+    expect(await leer()).toEqual(["A", "B", "C"]);
+  });
 });

@@ -53,3 +53,10 @@ export function diaSemana(fechaIso: string): string {
 export function fechaEnZona(iso: string, zona: string): string {
   return hoyEn(zona, new Date(iso));
 }
+
+// Fecha ISO desplazada n días (n puede ser negativo).
+export function sumarDias(fechaIso: string, n: number): string {
+  const d = aUtc(fechaIso);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}

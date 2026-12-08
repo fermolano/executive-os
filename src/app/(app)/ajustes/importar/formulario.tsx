@@ -100,11 +100,21 @@ export function FormularioImportar() {
           <p className="text-sm text-ink-primary">
             Vista previa: {vista.nuevas.length} nuevas, {vista.actualizadas.length} actualizadas. Nada se guarda hasta que confirmes.
           </p>
+          <p className="text-[13px] text-ink-secondary">
+            En las personas que ya existen, los datos clave del archivo se agregan a los datos clave existentes (no los reemplazan).
+          </p>
 
           <Grupo titulo={`Ambiguas (${vista.ambiguas.length}): bloquean la importación`} alerta vacio={vista.ambiguas.length === 0}>
             {vista.ambiguas.map((a) => (
               <li key={a.nombre} className={FILA}>
-                <span className="font-medium text-ink-primary">{a.nombre}</span> coincide con: {a.candidatos.join(" · ")}.
+                <span className="font-medium text-ink-primary">{a.nombre}</span> coincide con
+                <span className="mx-1.5 inline-flex flex-wrap gap-1.5 align-middle">
+                  {a.candidatos.map((c) => (
+                    <span key={c} className="rounded-md bg-bg-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary">
+                      {c}
+                    </span>
+                  ))}
+                </span>
                 Cambia el nombre en el archivo o en el directorio.
               </li>
             ))}
@@ -131,7 +141,7 @@ export function FormularioImportar() {
             {vista.nuevas.map((n) => (
               <li key={n.linea} className={FILA}>
                 <span className="font-medium text-ink-primary">{n.nombre}</span>
-                {n.cargo && ` · ${n.cargo}`}
+                {n.cargo && <span className="ml-2 text-ink-secondary">{n.cargo}</span>}
               </li>
             ))}
           </Grupo>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { iniciarEnrolamiento, type Enrolamiento } from "../actions";
+import { iniciarEnrolamiento } from "../actions";
+import type { Enrolamiento } from "../enrolamiento";
 import { FormularioCodigo } from "./formulario-codigo";
 
 export function Enrolar() {

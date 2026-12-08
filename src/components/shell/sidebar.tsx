@@ -16,7 +16,7 @@ const FOCO =
 export function Sidebar({ nombre, contadores }: { nombre: string; contadores: Contadores }) {
   const pathname = usePathname();
   return (
-    <aside className="hidden w-60 shrink-0 flex-col bg-bg-frame px-3 py-4 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto bg-bg-frame px-3 py-4 lg:flex">
       <div className="px-2 pb-4">
         <p className="text-[15px] font-bold tracking-[-0.01em] text-ink-primary">Executive OS</p>
         <p className="truncate text-xs text-ink-secondary">{nombre}</p>

@@ -89,7 +89,7 @@ export function BusquedaCmdk() {
       shouldFilter={false}
       label="Buscar"
       overlayClassName="fixed inset-0 z-50 bg-black/40"
-      contentClassName="fixed left-1/2 top-[15vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl bg-bg-surface shadow-[0_4px_12px_rgba(15,23,42,0.08)]"
+      contentClassName="fixed left-1/2 top-[15vh] z-50 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg bg-bg-surface shadow-[0_4px_12px_rgba(15,23,42,0.08)]"
     >
       <Command.Input
         value={texto}
@@ -113,7 +113,7 @@ export function BusquedaCmdk() {
         </Command.Group>
         {texto.trim() && !cargando && !hayResultados && (
           <p className="px-3 py-4 text-sm text-ink-secondary">
-            {fallo ? "No se pudo buscar. Inténtalo de nuevo." : "Sin resultados. Prueba con otro nombre o palabra."}
+            {fallo ? "No se pudo buscar. Inténtalo de nuevo." : "Sin resultados."}
           </p>
         )}
         {res.personas.length > 0 && (
@@ -121,8 +121,13 @@ export function BusquedaCmdk() {
             {res.personas.map((p) => (
               <Command.Item key={p.id} value={`persona-${p.id}`} onSelect={() => ir(`/personas/${p.id}`)} className={ITEM}>
                 <Users size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-ink-secondary" />
-                <span className="min-w-0 flex-1 truncate">{p.nombre}</span>
-                {p.detalle && <span className="truncate text-[13px] text-ink-muted">{p.detalle}</span>}
+                <span className="min-w-0 truncate">{p.nombre}</span>
+                {(p.cargo || p.area) && (
+                  <span className="flex min-w-0 items-center gap-2 text-[13px] text-ink-muted">
+                    {p.cargo && <span className="truncate">{p.cargo}</span>}
+                    {p.area && <span className="shrink-0 rounded-md bg-bg-subtle px-2 py-0.5 text-xs font-medium">{p.area}</span>}
+                  </span>
+                )}
               </Command.Item>
             ))}
           </Command.Group>

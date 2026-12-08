@@ -128,7 +128,16 @@ export function ListaCapturas({
           abierto={seleccion !== null && actual !== null}
           onCambio={(a) => !a && setSeleccion(null)}
           titulo="Revisar anotación"
-          descripcion={actual ? `${actual.canal} · ${cuando(actual.creada, zona)}` : ""}
+          descripcion={
+            actual ? (
+              <span className="flex items-center gap-2">
+                <span className="rounded-md bg-bg-subtle px-1.5 py-0.5 font-medium">{actual.canal}</span>
+                <span>{cuando(actual.creada, zona)}</span>
+              </span>
+            ) : (
+              ""
+            )
+          }
         >
           {detalle}
         </Hoja>

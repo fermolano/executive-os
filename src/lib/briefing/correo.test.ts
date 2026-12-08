@@ -33,7 +33,7 @@ describe("renderBriefingCorreo", () => {
 
   it("asunto con día de la semana y fecha corta de la fecha del briefing", () => {
     const { asunto } = renderBriefingCorreo(base(), { incluirDetallePersonal: true });
-    expect(asunto).toBe("Executive OS · Briefing del martes 8 dic");
+    expect(asunto).toBe("Executive OS: Briefing del martes 8 dic");
   });
 
   it("el HTML escapa <script> en un título", () => {
@@ -60,5 +60,18 @@ describe("renderBriefingCorreo", () => {
     const { html } = renderBriefingCorreo(base(), { incluirDetallePersonal: true });
     expect(html).toContain("Sin novedades.");
     expect(html).not.toMatch(/<img|<link|src=/i);
+  });
+});
+
+describe("nombres en el correo", () => {
+  it("topa los nombres a 160 caracteres con … y quita bidi", () => {
+    const largo = "M".repeat(300);
+    const { html } = renderBriefingCorreo(
+      base({ cumpleanos: [{ ...cumple, nombre: `\u202E${largo}` }] }),
+      { incluirDetallePersonal: false },
+    );
+    expect(html).not.toContain(largo);
+    expect(html).toContain(`<strong>${"M".repeat(160)}…</strong>`);
+    expect(html).not.toMatch(/\u202E/);
   });
 });
