@@ -1,7 +1,9 @@
 import "server-only";
 import type { Briefing } from "@/lib/briefing/tipos";
 import { crearClienteAdmin } from "@/lib/db/admin";
+import { crearProveedorAnthropic } from "@/lib/ai/anthropic";
 import { crearCaptura } from "@/lib/services/capturas";
+import { marcarCapturaConError, procesarCaptura } from "@/lib/services/procesar-captura";
 
 // Siempre con el userId resuelto del token; nunca de la solicitud.
 export async function crearCapturaComoAgente(userId: string, texto: string): Promise<{ id: string }> {
@@ -27,4 +29,20 @@ export async function obtenerBriefingComoAgente(
     // Minimización: por defecto sin detalle personal.
     incluirDetallePersonal: ajustes.data?.briefing_incluye_detalle_personal ?? false,
   };
+}
+
+// Clasifica con el cliente admin, siempre acotado al userId del token. Nunca lanza ni registra el
+// texto: si algo falla, la captura queda en 'error' con un detalle genérico (texto intacto).
+export async function procesarCapturaComoAgente(capturaId: string, userId: string): Promise<void> {
+  let db: ReturnType<typeof crearClienteAdmin> | null = null;
+  try {
+    db = crearClienteAdmin();
+    await procesarCaptura(capturaId, { db, llm: crearProveedorAnthropic(), userId });
+  } catch {
+    try {
+      if (db) await marcarCapturaConError(db, capturaId, userId);
+    } catch {
+      /* sin más recurso; sin log: podría arrastrar datos de la captura */
+    }
+  }
 }

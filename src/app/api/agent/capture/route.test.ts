@@ -248,3 +248,49 @@ describe("POST /api/agent/capture", () => {
     sinTexto(fake.log);
   });
 });
+
+describe("encolarProceso", () => {
+  it("se invoca con el id y el userId del token antes de responder 202", async () => {
+    const { token } = generarToken("capture:write");
+    const fake = crearRepoFalso({
+      token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+    });
+    const encoladas: [string, string][] = [];
+    const handler = crearHandlerCaptura({
+      repo: fake.repo,
+      crearCaptura: async () => ({ id: "cap-9" }),
+      encolarProceso: (id, userId) => void encoladas.push([id, userId]),
+    });
+    const res = await handler(
+      new Request("https://eos.test/api/agent/capture", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: "hola",
+      }),
+    );
+    expect(res.status).toBe(202);
+    expect(encoladas).toEqual([["cap-9", "user-1"]]);
+  });
+
+  it("si encolar lanza, igual responde 202", async () => {
+    const { token } = generarToken("capture:write");
+    const fake = crearRepoFalso({
+      token: { id: "tok-1", user_id: "user-1", permiso: "capture:write", revocado_at: null },
+    });
+    const handler = crearHandlerCaptura({
+      repo: fake.repo,
+      crearCaptura: async () => ({ id: "cap-9" }),
+      encolarProceso: () => {
+        throw new Error("fuera de request");
+      },
+    });
+    const res = await handler(
+      new Request("https://eos.test/api/agent/capture", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: "hola",
+      }),
+    );
+    expect(res.status).toBe(202);
+  });
+});

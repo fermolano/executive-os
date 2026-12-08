@@ -73,9 +73,11 @@ export async function obtenerYo(db: Db): Promise<{ id: string; nombre: string } 
 // Excluye el nodo "yo". Los inactivos solo se incluyen si se piden.
 export async function listarPersonas(
   db: Db,
-  { incluirInactivos = false }: { incluirInactivos?: boolean } = {},
+  { incluirInactivos = false, userId }: { incluirInactivos?: boolean; userId?: string } = {},
 ): Promise<PersonaDirectorio[]> {
   let consulta = db.from("personas").select(COLUMNAS_DIRECTORIO).eq("es_yo", false);
+  // Con el cliente admin (agentes) RLS no aplica: el filtro por userId es obligatorio.
+  if (userId) consulta = consulta.eq("user_id", userId);
   if (!incluirInactivos) consulta = consulta.eq("activo", true);
   const { data, error } = await consulta.order("nombre");
   if (error) falla("No se pudo leer el directorio", error);

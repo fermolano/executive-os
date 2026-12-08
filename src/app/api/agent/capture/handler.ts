@@ -6,6 +6,8 @@ import { MAX_CAPTURA } from "@/lib/services/capturas";
 export type DepsCaptura = {
   repo: AgentRepo;
   crearCaptura: (userId: string, texto: string) => Promise<{ id: string }>;
+  // Programa la clasificación (en producción, con after()); no debe bloquear la respuesta 202.
+  encolarProceso?: (capturaId: string, userId: string) => void;
 };
 
 // Tope de bytes: JSON con caracteres no ASCII escapados (\uXXXX o pares sustitutos) ocupa hasta 12 bytes
@@ -74,6 +76,11 @@ export function crearHandlerCaptura(deps: DepsCaptura) {
 
       try {
         const { id } = await deps.crearCaptura(auth.userId, r.texto);
+        try {
+          deps.encolarProceso?.(id, auth.userId);
+        } catch {
+          // La captura ya existe; queda en 'procesando' y se puede reintentar desde la app.
+        }
         await registrar(202, "ok", tamano);
         return respuestaJson(202, { id });
       } catch {
