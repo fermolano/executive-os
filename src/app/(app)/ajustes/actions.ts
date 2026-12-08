@@ -69,7 +69,22 @@ export async function cambiarAccesoAgentes(activo: boolean): Promise<ResultadoAc
 
 const nuevoToken = z.object({
   nombre: z.string().trim().min(1, "Escribe un nombre").max(80, "El nombre es demasiado largo"),
-  permiso: z.enum(["capture:write", "briefing:read"]),
+  alcances: z
+    .array(
+      z.enum([
+        "briefing:read",
+        "capture:write",
+        "consulta:read",
+        "personas:read",
+        "modulos:read",
+        "pendientes:write",
+        "delegados:write",
+        "preguntas:write",
+        "recordatorios:write",
+      ]),
+    )
+    .min(1, "Marca al menos un alcance")
+    .max(9),
 });
 
 // Guarda solo el hash y el prefijo; devuelve el token en claro una única vez.
@@ -79,13 +94,14 @@ export async function crearTokenAgente(entrada: z.input<typeof nuevoToken>): Pro
   const p = nuevoToken.safeParse(entrada);
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Datos no válidos" };
 
+  const alcances = [...new Set(p.data.alcances)];
   const { token, hash, prefijo } = generarToken();
   const supabase = await crearClienteServidor();
   const { error } = await supabase.from("agent_tokens").insert({
     user_id: sesion.user.id,
     nombre: p.data.nombre,
-    permiso: p.data.permiso,
-    alcances: [p.data.permiso],
+    permiso: alcances[0],
+    alcances,
     token_hash: hash,
     prefijo,
   });
