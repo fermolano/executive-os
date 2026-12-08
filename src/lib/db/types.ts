@@ -678,6 +678,10 @@ export type Database = {
       }
     }
     Functions: {
+      aplicar_captura: {
+        Args: { p_acciones: Json; p_captura_id: string }
+        Returns: Json
+      }
       asegurar_inicializacion: { Args: { p_nombre?: string }; Returns: string }
       buscar_personas: {
         Args: { p_limite?: number; p_texto: string; p_user_id?: string }
